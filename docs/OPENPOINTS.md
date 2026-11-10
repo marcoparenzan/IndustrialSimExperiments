@@ -8,7 +8,7 @@ Things that are decided but not obvious, known defects, and things that were **n
 |---|---|---|
 | Third-party infographics | Eight PNG files in `docs/images/vfd/` are git-ignored; `SOURCES.md` lists them. The repository is public. | Is local-only the right call, or should they be removed from the repository folder too? |
 | `LICENSE.txt` | Copyright year set to "2026" (it was "2025-2026"). | Done. |
-| `PySharp.Interpreter` | Preview package `2.6.1-net11-preview.2` from the local feed; the old `2.0.0` is gone. | Publish a stable net11 package, or keep the local feed documented. |
+| `MatSharp.Interpreter` | Preview package `0.1.1-net11-preview.3` from the local feed; the scripted conveyor depends on it. | Publish a stable net11 package, or keep the local feed documented. |
 | The original `D:\Dev\2026\IoTHub\OpcUaExperiments` folder | Untouched; its content now lives in `src/OpcUaCourse` and `docs/opcua-course`. | Move it to `BuildArtifacts\trash` (not done: only you decide). |
 | `.ralfai/` folder in the repository root | Untracked; created by another tool, not by this work. | Add to `.gitignore` or delete. |
 
@@ -19,10 +19,10 @@ Things that are decided but not obvious, known defects, and things that were **n
 | Motor integration | Speed is integrated semi-implicitly (needed so that regeneration is not triggered by numerical overshoot). This changed the transient numbers of every simulation compared with the previous explicit step. | Re-baseline any stored expectations. |
 | Start-up artifact | The rotor jumps to about 24 rpm in the first tick (field 3 rpm at the 0.1 Hz floor); the drive books a small regeneration (bus about 580 V at 0.5 s, decaying with a 0.1 s time constant). | Smoother start model. |
 | `BusDischargeTimeConstant` | 0.1 s: with 5 s even a gentle stop tripped OverVoltage. It is a tuning value, not a measured one. | Calibrate against a datasheet if needed. |
-| VFD control terminals | Implemented and tested in C# only; the Python conveyor never uses them. | Port if a machine uses terminal control. |
+| VFD control terminals | Implemented in both C# and the reusable VFD script and covered by expanded parity assertions. | Add a scripted machine configuration that exposes terminal control end to end. |
 | Reverse, stall prevention, fan failure, THD | Not implemented. | See the roadmap. |
 | Anomaly flags | Exist on every device but nothing sets them in the Conveyor. | Scenario API. |
-| `Machine.Running` / `Machine.ActiveTrip` tags | Only the Python conveyor exposes them; the VFD dashboard label "Active trip" stays at "—" with the C# conveyor. | Add to the C# machine. |
+| `Machine.Running` / `Machine.ActiveTrip` tags | The default scripted conveyor exposes both; the temporary C# oracle does not. | Keep the scripted tags when the C# oracle is retired. |
 
 ## Defects fixed on the way
 
@@ -30,12 +30,12 @@ Things that are decided but not obvious, known defects, and things that were **n
 
 ## Build
 
-Seven warnings (five distinct) remain and were left alone: `NU1510` (`Microsoft.Extensions.Logging.Abstractions` 10.0.0 "will not be pruned" on net11), `CS0618` three times (`ApplicationInstance.CheckApplicationInstanceCertificate` is obsolete in the OPC UA SDK; in `OpcUaServerLib`, `ForgeDataGatewayCore` and the course), `CS9113` (unused parameter in `ThreePhaseSupply`).
+The current solution build reports three warnings: `NU1510` (`Microsoft.Extensions.Logging.Abstractions` is redundant in `ForgeDataGatewayCore`) and `CS0618` twice (`ApplicationInstance.CheckApplicationInstanceCertificate` is obsolete in the two course executables).
 
 ## Not verified
 
 - Interactive use of the course web app in a browser (clicking Start/Stop/Write/Load recipe) and the course's layout runner `check-layout.cjs` (needs the Playwright npm package; updated for three dashboards but never run). Pages were opened headlessly and inspected as screenshots; some captures failed intermittently.
-- The VFD dashboard with the **C# conveyor** (only the Python conveyor was used), at mobile widths, and the final layout in the *live* state (inspected offline, same positions).
+- The VFD dashboard with the default scripted conveyor at mobile widths and the final layout in the *live* state (inspected offline, same positions).
 - ForgeSim with `OpcUa` and `Mqtt` together while a client is connected; the Gateway UI; the console dashboard (needs an interactive terminal).
 - An independent review of the English translation of the course (the translator and the reviewer were the same agent); Mermaid diagrams were not rendered.
 - A first full run of the VFD dashboard showed 16 failed ForgeSim connections although ForgeSim seemed to be running; the next run connected immediately. Cause not proven.

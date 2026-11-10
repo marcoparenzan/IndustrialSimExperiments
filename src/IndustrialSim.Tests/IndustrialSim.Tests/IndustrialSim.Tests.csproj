@@ -18,6 +18,7 @@
     <ProjectReference Include="../../InductionMotorLib/InductionMotorSimLib.csproj" />
     <ProjectReference Include="../../PackageSimLib/PackageSimLib.csproj" />
     <ProjectReference Include="../../ConveyorSimLib/ConveyorSimLib.csproj" />
+    <ProjectReference Include="../../ForgeSimApp/ForgeSimApp.csproj" />
   </ItemGroup>
   <ItemGroup><Using Include="Xunit" /></ItemGroup>
 </Project>

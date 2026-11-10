@@ -17,20 +17,13 @@ and disappear once they roll off the far end.
 
 One shared **three-phase supply** feeds `SegmentCount` (default 5) identical **segments**, each with its own **VFD** (variable-frequency drive) driving its own **induction motor**, geared down to a pulley that moves that stretch of belt. Every segment runs the same target frequency and mechanical ratios, so under no load the whole belt moves at one uniform speed — but each segment's motor reacts independently to whatever package load happens to be sitting on it at that instant, which is what makes per-segment current/temperature/speed worth watching individually rather than modeling the belt as one lump.
 
-## Two implementations, one contract
+## Scripted implementation and temporary oracle
 
-Both live in `ConveyorSimLib` and implement `IMachineModule` identically — same `Name`-adjacent tag paths, same `ConveyorOptions` config shape, same `Machines:Conveyor` configuration section — so they're interchangeable via `Simulation:Machine` / `--machine` with no other config changes:
+The default machine is `ScriptedMachine`, loaded from `ops/machines/conveyor/machine.m` plus the reusable component files under `ops/components`. `--machine Conveyor` selects it. The script declares named settings, state, inputs, outputs, phases, tags and commands; C# hosts and publishes that contract but does not wire the physics.
 
-| | `ConveyorMachine` | `ConveyorPySharpMachine` |
-|---|---|---|
-| `--machine` value | `Conveyor` | `ConveyorPySharp` (the current default) |
-| Physics lives in | C#: `ThreePhaseSupplySimLib`, `VfdSimLib`, `InductionMotorSimLib`, `PackageSimLib` | Python: `Scripts/conveyor_machine.py`, run inside a `PySharp.Interpreter` `PyEngine` |
-| `Name` tag | `Conveyor` | `Conveyor (PySharp)` |
-| Extra tags | — | `Machine.Running`, `Machine.ActiveTrip` (see [Anomalies and trips](#anomalies-and-trips)) |
+`--machine ConveyorCs` selects the older `ConveyorMachine` built from the C# device libraries. It remains only as a migration oracle. Parity tests step both implementations identically, while compact CSV traces under `ops/tests/golden` let the scripted machine verify its default and stop/regeneration branches without loading the C# model. Once all expanded branches have equivalent scripted-only coverage, the C# oracle can be retired.
 
-`conveyor_machine.py` is a line-by-line port of the same equations described below — its own header states the intent explicitly: no randomness anywhere, so a `--machine Conveyor` run and a `--machine ConveyorPySharp` run given the same config should track each other tick for tick. This was verified in practice: a live run of each produced matching motor speeds/currents/voltages for the same elapsed simulation time. `ConveyorSimLib.csproj` keeps `ProjectReference`s to all four device libraries (for `ConveyorMachine`) alongside the `PySharp.Interpreter` package (for `ConveyorPySharpMachine`) — both implementations ship in the same assembly.
-
-Why maintain two: the Python port is a from-scratch reimplementation exercising `PySharp.Interpreter` (embedding a Python interpreter in a .NET host) rather than reusing the C# device libraries — useful both as a PySharp integration test and as a template for scripting future machine variants without touching C#.
+Both selections use the same `Machines:Conveyor` configuration. The scripted machine also exposes `Machine.Running`, `Machine.ActiveTrip`, commands and a writable target-frequency tag, which are part of the new machine contract.
 
 ## What happens each tick (`Step(deltaTimeSeconds)`)
 
@@ -91,6 +84,8 @@ ConstLoadTorque = BaseLoadTorque (3 Nm, fixed) + T_package
 Supply.LineLineVoltage                          Supply.Frequency
 Packages.Count                                   Packages.Positions (array)
 Packages.Masses (array)
+Machine.Running (bool)                           Machine.ActiveTrip (string)
+Segments.Segment{i}.Vfd.TargetFrequency (writable)
 Segments.Segment{i}.Vfd.OutputFrequency          Segments.Segment{i}.Vfd.OutputVoltage
 Segments.Segment{i}.Vfd.BusVoltage               Segments.Segment{i}.Vfd.BusVoltageNominal
 Segments.Segment{i}.Vfd.HeatsinkTemp           Segments.Segment{i}.Vfd.BrakeChopperActive (bool)
@@ -99,23 +94,23 @@ Segments.Segment{i}.Vfd.RunningRelay (bool)      Segments.Segment{i}.Vfd.AnalogO
 Segments.Segment{i}.Motor.SpeedRpm               Segments.Segment{i}.Motor.PhaseCurrent
 ```
 
-Both machines also have `SetTargetFrequency(hertz)` (e.g. `0` stops the belt). Regeneration: a fast stop (high `VfdDecelHzPerSecond`) charges the DC link; without a braking resistor the VFD trips on `OverVoltage`, with one the brake chopper switches on above 1.15 × `VdcNom` and off below 1.10 ×.
+The scripted machine supports `Start`, `Stop`, `SetTargetFrequency(hertz)` and `ResetFault`. Each `Segments.Segment{i}.Vfd.TargetFrequency` tag is writable in the machine contract. Commands and writes are validated in C# and queued, then applied only at the beginning of a simulation tick. Regeneration during a fast stop charges the DC link; without a braking resistor the VFD trips on `OverVoltage`, while a fitted resistor switches the brake chopper on above 1.15 × `VdcNom` and off below 1.10 ×.
 
-`i` ranges `0..SegmentCount-1`. `ConveyorPySharpMachine` exposes two more: `Machine.Running` (bool) and `Machine.ActiveTrip` (string, empty when no trip is active) — see below. Every protocol adapter (OPC UA, MQTT, the console dashboard) maps these same paths onto its own wire format with no Conveyor-specific code — see README's per-protocol sections for exactly how.
+`i` ranges `0..SegmentCount-1`. The scripted machine exposes `Machine.Running` (bool) and `Machine.ActiveTrip` (string, empty when no trip is active). Every protocol adapter maps the same paths onto its own wire format with no Conveyor-specific code.
 
 ## Anomalies and trips
 
-The device `State` objects (`ThreePhaseSupplyState.An_UnderVoltage`, `VfdState.An_PhaseLoss`, `InductionMotorState.An_LoadJam`, ...) all exist and are read by their device's `Step`, but **nothing in either Conveyor implementation ever sets them true** — `ConveyorMachine` constructs its `SimState` with a no-op anomaly-toggle callback (`new SimState((_, _) => { })`), and the Python port carries the same booleans as constants fixed at `False`. So under normal operation they're inert.
+The component state contains the same anomaly inputs as the C# oracle (supply under/over-voltage and frequency drift, VFD phase loss and ground fault, motor load jam, bearing wear and sensor noise). The normal conveyor configuration leaves them false; expanded parity tests inject the supported branches directly into the component contract.
 
-**Trip detection is live regardless**, because it runs off real physics, not the anomaly flags: `Vfd.Step2`'s `DetectTrips` checks bus voltage against the under/over-voltage thresholds and motor current against the over-current threshold every tick, using values the simulation actually computes. A trip latches the first fault (`SimState.Trip`), sets `Running = false`, and downstream VFD/motor outputs go to zero until something calls `ResetTrip()` — which nothing currently does automatically, so a tripped Conveyor stays tripped for the rest of the run. `ConveyorPySharpMachine`'s bonus `Machine.Running`/`Machine.ActiveTrip` tags are how a protocol client can actually observe this state; `ConveyorMachine` doesn't expose it as a tag today (only visible in-process via `IMachineModule`, not over OPC UA/MQTT).
+**Trip detection is live regardless**, because it runs off real physics, not the anomaly flags: the VFD checks bus voltage and motor current every tick. The first fault latches, sets `Machine.Running` false, and holds downstream outputs until the scripted `ResetFault` command clears the machine and component trip state. `Machine.ActiveTrip` makes the latched reason observable to protocol clients.
 
 If you want to actually exercise a trip: with default settings the conveyor runs comfortably within limits indefinitely, so triggering one means editing `Machines:Conveyor` config toward the edges (e.g. a `PackageMassKg` heavy enough to push a segment's current past 1.6× `MaxCurrent`=30 A) rather than flipping a switch at runtime.
 
 ## Running it
 
 ```bash
-dotnet run --project src/ForgeSimApp                              # ConveyorPySharp (current default)
-dotnet run --project src/ForgeSimApp -- --machine Conveyor         # the C# implementation instead
+dotnet run --project src/ForgeSimApp                               # scripted Conveyor (default)
+dotnet run --project src/ForgeSimApp -- --machine ConveyorCs       # temporary C# oracle
 ```
 
 See [README.md](README.md#running-forgesimapp) for the full set of `--protocols`/`--speed-factor`/etc. options, and [FORGE-DATA-GATEWAY.md](FORGE-DATA-GATEWAY.md) for polling these tags over OPC UA and republishing them to MQTT.

@@ -35,3 +35,15 @@ The scripts execute with the privileges of the hosting process. The sandbox and 
 ## Verification assets
 
 `ops/tests/golden` contains small traces recorded from the C# conveyor oracle. The golden tests load only the scripted machine, so the traces continue to guard the physics after the C# device libraries are retired. `ForgeScriptingTools` can regenerate traces, print per-tag parity differences, and benchmark the final readable scripts; regeneration is an explicit maintenance action, not part of a normal test run.
+
+## Machine-dependent performance gate
+
+Build the tool in Release and run the benchmark in three fresh processes at the default runtime settings (5 segments, 0.01 s step, 1500 ticks):
+
+```powershell
+dotnet build src/ForgeScriptingTools/ForgeScriptingTools.csproj -c Release --no-restore
+$tool = 'D:\Dev\BuildArtifacts\IndustrialSimExperiments\build\bin\ForgeScriptingTools\release\ForgeScriptingTools.dll'
+1..3 | ForEach-Object { dotnet $tool benchmark (Resolve-Path ops) 5 }
+```
+
+The gate is mean <= 2 ms/tick and p95 <= 4 ms/tick in every run. Record mean, p95, maximum, load time, allocated bytes per tick and collection counts. This is deliberately documented rather than a CI test because the result is machine dependent; rerun it when the runtime host is introduced and when multiple machines share one process.

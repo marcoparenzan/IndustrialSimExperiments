@@ -10,7 +10,7 @@ The repository holds three things that work together: a **simulator** (`ForgeSim
 |---|---|
 | `/Core` | `IndustrialSimLib`: bindables, simulation state, events, `IMachineModule`, `IProtocolAdapter` |
 | `/Devices` | `ThreePhaseSupplySimLib`, `VfdSimLib`, `InductionMotorLib`, `PackageSimLib` |
-| `/Machines` | `ConveyorSimLib`: `ConveyorMachine` (C#) and `ConveyorPySharpMachine` (Python port, default) |
+| `/Machines` | `ForgeScriptingLib`: scripted machines from `ops/` (default); `ConveyorSimLib`: temporary C# oracle |
 | `/Protocols` | `OpcUaServerLib`, `MqttServerLib`, `ConsoleDashboardLib` |
 | `/Applications` | `ForgeSimApp` |
 | `/ForgeDataGateway/...` | `ForgeDataGatewayCore`, `ForgeDataGatewayApp`, `ForgeDataGatewayCli` |
@@ -22,7 +22,7 @@ The repository holds three things that work together: a **simulator** (`ForgeSim
 ```mermaid
 flowchart LR
     subgraph Sim["ForgeSimApp"]
-        M["Machine module<br/>Conveyor (Python or C#)<br/>supply, VFDs, motors"]
+        M["Machine module<br/>Conveyor (MatSharp or C# oracle)<br/>supply, VFDs, motors"]
         M --> OPC["OPC UA server :4840"]
         M --> MQ["MQTT broker :1883"]
         M --> CON["Console dashboard"]
@@ -39,7 +39,7 @@ Two OPC UA servers exist on purpose: ForgeSim's is *generic* (every tag becomes 
 
 ## Rules that hold the pieces together
 
-- **Parity.** The physics of the supply, the VFD and the motor exists twice: in the C# device libraries and in `ConveyorSimLib/Scripts/conveyor_machine.py`. Any change the Conveyor can reach must be made in both; `ConveyorParityTests` compares every tag of the two machines after stepping them identically (including a stop that makes the motors regenerate) and fails if they drift. Device features the Conveyor never uses (the VFD control terminals) are C#-only.
+- **Oracle-first scripts.** Machine physics lives in readable MatSharp files under `ops/`. While the C# device libraries remain, parity tests compare the scripted conveyor with that oracle. Committed golden traces then protect the scripts independently and become the only physics oracle when the C# implementation is retired.
 - **Protocol neutrality.** Machines expose `SimulationTag`s; adapters map tags to their wire format. No machine knows a protocol and no adapter knows a machine.
 - **Build output** is outside the repository (`Directory.Build.props`), and so is everything the course generates (certificates, keys, NodeSet2).
 - **Language.** Documents, comments, UI texts and commits are in English.
@@ -50,4 +50,4 @@ Concepts, wiring, a model-coverage table and the planned gaps: [docs/vfd/VFD.md]
 
 ## Tests
 
-`dotnet test src/ForgeIndustrial.slnx` covers the core, the devices (including DC bus, regeneration with and without a braking resistor, control terminals), the Conveyor and the C#/Python parity, and the data gateway. The course has its own end-to-end check: `UaCourse verify` runs 13 labs against a real TCP server. There is no automated test for the OPC UA adapter of ForgeSim itself; the `client forgesim` lab is the closest thing and is run by hand.
+`dotnet test src/ForgeIndustrial.slnx` covers the core, devices, script contract, scripted/C# parity, scripted golden traces and the data gateway. The course has its own end-to-end check: `UaCourse verify` runs 13 labs against a real TCP server. Forge protocol integration tests are added separately as the command-capable adapters are built.

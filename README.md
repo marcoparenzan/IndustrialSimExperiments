@@ -2,7 +2,7 @@
 
 Modular industrial-process simulation platform targeting .NET 11. A configurable **machine module** (e.g. a conveyor) is stepped in real time and exposed over one or more pluggable **protocol adapters** (OPC UA, MQTT, a live console dashboard), driven by a [Spectre.Console.Cli](https://spectreconsole.net/cli/) command-line interface, so simulated processes can be browsed and polled with off-the-shelf industrial tooling.
 
-Requires the .NET 11 SDK. NuGet: `OPCFoundation.NetStandard.Opc.Ua` for the OPC UA server, `MQTTnet` + `MQTTnet.Server` for the MQTT broker, `Spectre.Console.Cli` for the command-line interface, `Spectre.Console` for the live dashboard, `PySharp.Interpreter` for the Conveyor's Python-scripted variant (see [CONVEYOR.md](CONVEYOR.md)).
+Requires the .NET 11 SDK. NuGet: `OPCFoundation.NetStandard.Opc.Ua` for the OPC UA server, `MQTTnet` + `MQTTnet.Server` for the MQTT broker, `Spectre.Console.Cli` for the command-line interface, `Spectre.Console` for the live dashboard, and `MatSharp.Interpreter` for scripted machines (see [CONVEYOR.md](CONVEYOR.md)).
 
 ## Solution map
 
@@ -14,9 +14,8 @@ src/
   PackageSimLib/              Conveyor package model
   ThreePhaseSupplySimLib/    Grid supply device model
   VfdSimLib/                 VFD (drive) device model
-  ConveyorSimLib/            Two IMachineModule implementations: ConveyorMachine (C#, built from
-                              the device models above) and ConveyorPySharpMachine (same physics,
-                              ported to Python, run via PySharp.Interpreter) — see CONVEYOR.md
+  ConveyorSimLib/            Temporary C# ConveyorMachine oracle used to record script golden traces
+  ForgeScriptingLib/         MatSharp host and the default ScriptedMachine implementation
   OpcUaServerLib/            OpcUaProtocolAdapter: an IProtocolAdapter that publishes any
                               IMachineModule's tags as an OPC UA address space
   MqttServerLib/             MqttProtocolAdapter: an IProtocolAdapter that hosts an embedded
@@ -26,8 +25,7 @@ src/
                               any IMachineModule's tags as a live-updating Spectre.Console table
   ForgeSimApp/               Spectre.Console.Cli host wiring one machine module to one or more
                               protocol adapters, driven by CLI options + appsettings.json
-  IndustrialSim.Tests/       xUnit tests for the core, the device models (DC bus, regeneration, control
-                              terminals), the Conveyor and the C#/Python parity of the two conveyors
+  IndustrialSim.Tests/       xUnit tests for the core, device models, script contract, parity and goldens
   ForgeDataGateway*/         OPC UA to MQTT data gateway (see below)
   OpcUaCourse/               The OPC UA course: UaCourse (server + console labs), UaCourse.Web (Blazor),
                               UaCourse.DynamicClient — see docs/opcua-course/README.md
@@ -61,7 +59,7 @@ A `SimulationTag` is a protocol-neutral `(Path, DataType, Read)` tuple — the m
 
 `SimulationWorker` (in `ForgeSimApp/SimulationWorker.cs`) is the only place that ties a machine to adapters. Which machine and protocols to use is resolved by `SimulationCommand` (`ForgeSimApp/Cli/SimulationCommand.cs`) from `appsettings.json`, optionally overridden by CLI options:
 
-- `Simulation:Machine` / `--machine` selects which registered `IMachineModule` to run (currently only `Conveyor`).
+- `Simulation:Machine` / `--machine` selects which `IMachineModule` to run (`Conveyor` is the default scripted machine; `ConveyorCs` keeps the temporary C# oracle selectable).
 - `Simulation:Protocols` / `--protocols` selects which registered `IProtocolAdapter`s to start (`OpcUa`, `Mqtt`, `Console`, all enabled by default — multiple adapters can run at once).
 
 Adding a new machine means implementing `IMachineModule` in a new `*SimLib` project and registering it in `Program.cs`; adding a new protocol means implementing `IProtocolAdapter` in a new `*ServerLib`/`*ClientLib` project. See [EXTENDING.md](EXTENDING.md) for a walkthrough.
@@ -96,7 +94,7 @@ Package (`PackageSimLib`)
 
 ## Conveyor (ConveyorSimLib)
 
-The default `IMachineModule`: a shared `ThreePhaseSupply` feeding N identical segments (each its own VFD + induction motor), plus packages that spawn periodically and travel the belt. Ships as **two** interchangeable implementations selected via `Simulation:Machine`/`--machine` — `ConveyorMachine` (`Conveyor`, C# device libs) and `ConveyorPySharpMachine` (`ConveyorPySharp`, the current default — same physics ported to Python and run via `PySharp.Interpreter`), both exposing identical tags/config. See **[CONVEYOR.md](CONVEYOR.md)** for the full architecture, physics, tick-by-tick signal flow, configuration reference, and exposed tags.
+The default `IMachineModule` is loaded from readable MatSharp files under `ops/`: a shared supply feeds N independently driven segments, and packages travel the belt. Select it with `Conveyor` (the default). `ConveyorCs` selects the temporary C# oracle retained until the scripted model is fully covered by golden traces. See **[CONVEYOR.md](CONVEYOR.md)** for the architecture, script contract, physics, configuration, commands, writable tags and exposed values.
 
 ## Running ForgeSimApp
 
@@ -117,6 +115,7 @@ Base configuration lives in `src/ForgeSimApp/appsettings.json`, overridable (in 
     "SpeedFactor": 1.0,
     "DurationSeconds": 0
   },
+  "Ops": { "Root": "ops" },
   "Machines": {
     "Conveyor": { "SegmentCount": 5, "LengthMeters": 50, "TargetFrequencyHz": 30, "PackageSpawnPeriodSeconds": 1, "PackageMassKg": 5 }
   },
@@ -186,7 +185,7 @@ See [EXTENDING.md](EXTENDING.md) for how to add a new device (a `Settings`/`Stat
 dotnet test src/ForgeIndustrial.slnx
 ```
 
-Covers `Bindable` semantics, timed events, VFD ramp/trip behavior, the load-dependent DC bus, regeneration with and without a braking resistor, the VFD control terminals, motor acceleration/current and regeneration, package defaults, end-to-end `ConveyorMachine` stepping (including that every exposed tag has a value), and **parity tests** that step the C# and the Python conveyor identically and compare every tag, also during a stop that makes the motors regenerate.
+Covers `Bindable` semantics, timed events, VFD ramp/trip behavior, the load-dependent DC bus, regeneration with and without a braking resistor, VFD terminals and outputs, motor and package behavior, the script host contract, scripted/C# oracle parity, and scripted-only comparisons against committed golden traces.
 
 ## Build
 
@@ -194,7 +193,7 @@ Covers `Bindable` semantics, timed events, VFD ramp/trip behavior, the load-depe
 dotnet build src/ForgeIndustrial.slnx
 ```
 
-Requires the .NET 11 SDK. Restores `OPCFoundation.NetStandard.Opc.Ua` for `OpcUaServerLib`, `MQTTnet`/`MQTTnet.Server` for `MqttServerLib`, `Spectre.Console` for `ConsoleDashboardLib`, `Spectre.Console.Cli` for `ForgeSimApp`, and `PySharp.Interpreter` for `ConveyorSimLib`'s `ConveyorPySharpMachine`.
+Requires the .NET 11 SDK. Restores `OPCFoundation.NetStandard.Opc.Ua` for `OpcUaServerLib`, `MQTTnet`/`MQTTnet.Server` for `MqttServerLib`, `Spectre.Console` for `ConsoleDashboardLib`, `Spectre.Console.Cli` for `ForgeSimApp`, and `MatSharp.Interpreter` for `ForgeScriptingLib`.
 
 ## Safety
 

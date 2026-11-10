@@ -72,25 +72,19 @@ public sealed class VfdBusVoltageTests
         Assert.Equal(FaultCode.None, sim.ActiveTrip);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Conveyor_ExposesNominalBusVoltage(bool python)
+    [Fact]
+    public void CSharpConveyor_ExposesNominalBusVoltage()
     {
-        IMachineModule machine = python
-            ? new ConveyorPySharpMachine(new ConveyorOptions { SegmentCount = 1 })
-            : new ConveyorMachine(new ConveyorOptions { SegmentCount = 1 });
+        IMachineModule machine = new ConveyorMachine(new ConveyorOptions { SegmentCount = 1 });
         var tag = machine.Tags.Single(t => t.Path == "Segments.Segment0.Vfd.BusVoltageNominal");
         Assert.Equal(400 * Math.Sqrt(2), Convert.ToDouble(tag.Value), 6);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Conveyor_BusVoltage_SagsBelowNominalWhileTheMotorRuns(bool python)
+    [Fact]
+    public void CSharpConveyor_BusVoltage_SagsBelowNominalWhileTheMotorRuns()
     {
         var options = new ConveyorOptions { SegmentCount = 1, LengthMeters = 10 };
-        IMachineModule machine = python ? new ConveyorPySharpMachine(options) : new ConveyorMachine(options);
+        IMachineModule machine = new ConveyorMachine(options);
         for (int i = 0; i < 1500; i++) machine.Step(0.01);
 
         double Read(string name) => Convert.ToDouble(machine.Tags.Single(t => t.Path == $"Segments.Segment0.Vfd.{name}").Value);

@@ -9,6 +9,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../IndustrialSimLib/IndustrialSimLib.csproj" />
     <ProjectReference Include="../ConveyorSimLib/ConveyorSimLib.csproj" />
+    <ProjectReference Include="../ForgeScriptingLib/ForgeScriptingLib.csproj" />
     <ProjectReference Include="../OpcUaServerLib/OpcUaServerLib.csproj" />
     <ProjectReference Include="../MqttServerLib/MqttServerLib.csproj" />
     <ProjectReference Include="../ConsoleDashboardLib/ConsoleDashboardLib.csproj" />
@@ -18,5 +19,6 @@
   </ItemGroup>
   <ItemGroup>
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../ops/**/*.m" Link="ops/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
