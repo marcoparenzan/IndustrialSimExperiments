@@ -159,7 +159,7 @@ Subscribe with any MQTT client (e.g. `mosquitto_sub`, MQTT Explorer) to `ForgeSi
 
 ## ForgeDataGateway
 
-A separate application in this same repo (`ForgeDataGatewayCore`/`ForgeDataGatewayApp`/`ForgeDataGatewayCli`, under `/ForgeDataGateway/*` in `ForgeIndustrial.slnx`): an edge-collector that polls OPC UA (Modbus/S7 are documented extension points), buffers samples in an in-memory queue, and republishes them to MQTT as a Unified Namespace. It has a Blazor Server UI (Tailwind CSS) for configuring sources/tags with OPC UA address-space browsing, and a Spectre.Console.Cli host for running headless — both share the same protocol-agnostic core. Point it at `ForgeSimApp`'s OPC UA server for a full local demo. See [FORGE-DATA-GATEWAY.md](FORGE-DATA-GATEWAY.md).
+The in-process gateway (`ForgeDataGatewayCore`/`ForgeGatewayLib`, hosted by `forge studio` at `/gateway/*` and headlessly by `forge gateway`): an edge-collector that polls OPC UA (Modbus/S7 are documented extension points), buffers samples in an in-memory queue, and republishes them to MQTT as a Unified Namespace. It has a Blazor Server UI (Tailwind CSS) for configuring sources/tags with OPC UA address-space browsing, and a Spectre.Console.Cli host for running headless — both share the same protocol-agnostic core. Point it at `ForgeSimApp`'s OPC UA server for a full local demo. See [FORGE-DATA-GATEWAY.md](FORGE-DATA-GATEWAY.md).
 
 ## OPC UA course
 
@@ -203,3 +203,4 @@ These are simplified models for simulation and education; do not use as-is for s
 ## License
 
 MIT, see [LICENSE.txt](LICENSE.txt).
+

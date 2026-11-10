@@ -41,10 +41,6 @@
     <Project Path="ForgeDataGatewayCore/ForgeDataGatewayCore.csproj" />
   </Folder>
   <Folder Name="/ForgeDataGateway/" />
-  <Folder Name="/ForgeDataGateway/Applications/">
-    <Project Path="ForgeDataGatewayApp/ForgeDataGatewayApp.csproj" />
-    <Project Path="ForgeDataGatewayCli/ForgeDataGatewayCli.csproj" />
-  </Folder>
   <Project Path="ForgeGatewayLib/ForgeGatewayLib.csproj" />
   <Project Path="ForgeGatewayTests/ForgeGatewayTests.csproj" />
 </Solution>
