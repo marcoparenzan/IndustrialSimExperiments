@@ -14,6 +14,7 @@
   <ItemGroup>
     <ProjectReference Include="../../IndustrialSimLib/IndustrialSimLib.csproj" />
     <ProjectReference Include="../../ForgeScriptingLib/ForgeScriptingLib.csproj" />
+    <ProjectReference Include="../../ForgeHostLib/ForgeHostLib.csproj" />
     <ProjectReference Include="../../VfdSimLib/VFDSimLib.csproj" />
     <ProjectReference Include="../../InductionMotorLib/InductionMotorSimLib.csproj" />
     <ProjectReference Include="../../PackageSimLib/PackageSimLib.csproj" />
