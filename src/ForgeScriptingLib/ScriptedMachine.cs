@@ -131,7 +131,9 @@ public sealed class ScriptedMachine : ICommandableMachine, IDisposable
             RequiredString(parameter, "name"),
             DataType(RequiredString(parameter, "dataType")),
             OptionalDouble(parameter, "min"),
-            OptionalDouble(parameter, "max"))).ToArray();
+            OptionalDouble(parameter, "max"),
+            OptionalString(parameter, "description"),
+            OptionalString(parameter, "unit"))).ToArray();
     }
 
     private void ApplyWrite(string path, string source, object? value)

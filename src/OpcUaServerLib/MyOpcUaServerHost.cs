@@ -24,7 +24,11 @@ public class MyOpcUaServerHost
         };
 
         // Ensure certificate store folders exist
-        var basePki = Path.Combine(AppContext.BaseDirectory, "pki");
+        string safeName = string.Concat(name.Select(character => Path.GetInvalidFileNameChars().Contains(character) ? '_' : character));
+        var endpoint = new Uri(endpointUrl);
+        string safeHost = string.Concat(endpoint.Host.Select(character => Path.GetInvalidFileNameChars().Contains(character) ? '_' : character));
+        string storeName = $"{safeName}-{safeHost}-{endpoint.Port}";
+        var basePki = Path.Combine(AppContext.BaseDirectory, "pki", "servers", storeName);
         var ownPath = Path.Combine(basePki, "own");
         var trustedPath = Path.Combine(basePki, "trusted");
         var issuersPath = Path.Combine(basePki, "issuers");

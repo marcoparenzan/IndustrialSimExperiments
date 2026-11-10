@@ -17,6 +17,8 @@
     <ProjectReference Include="../IndustrialSimLib/IndustrialSimLib.csproj" />
     <ProjectReference Include="../OpcUaServerLib/OpcUaServerLib.csproj" />
     <ProjectReference Include="../MqttServerLib/MqttServerLib.csproj" />
+    <ProjectReference Include="../ForgeSimApp/ForgeSimApp.csproj" />
+    <ProjectReference Include="../ForgeHostLib/ForgeHostLib.csproj" />
   </ItemGroup>
   <ItemGroup><Using Include="Xunit" /></ItemGroup>
 </Project>

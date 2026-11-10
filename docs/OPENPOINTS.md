@@ -11,6 +11,7 @@ Things that are decided but not obvious, known defects, and things that were **n
 | `MatSharp.Interpreter` | Preview package `0.1.1-net11-preview.3` from the local feed; the scripted conveyor depends on it. | Publish a stable net11 package, or keep the local feed documented. |
 | The original `D:\Dev\2026\IoTHub\OpcUaExperiments` folder | Untouched; its content now lives in `src/OpcUaCourse` and `docs/opcua-course`. | Move it to `BuildArtifacts\trash` (not done: only you decide). |
 | `.ralfai/` folder in the repository root | Untracked; created by another tool, not by this work. | Add to `.gitignore` or delete. |
+| Remote command security | Commands are off by default and, when enabled, bind OPC UA and MQTT to loopback. OPC UA is SecurityMode None; MQTT is unauthenticated and has no topic ACL, so any local client can publish commands or spoof tag topics. | Local demonstrations only until authentication, authorization and secure transports are designed. |
 
 ## Model behaviour
 

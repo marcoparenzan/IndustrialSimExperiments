@@ -69,6 +69,18 @@ public sealed class MqttProtocolAdapterTests
         using (JsonDocument json = JsonDocument.Parse(rejected.Payload.ToArray()))
             Assert.Equal("BadOutOfRange", json.RootElement.GetProperty("status").GetString());
         Assert.Single(dispatcher.Commands);
+
+        await client.PublishAsync(new MqttApplicationMessageBuilder()
+            .WithTopic("ForgeTest/TestMachine/_cmd/SetTarget")
+            .WithPayload(new byte[4097])
+            .Build());
+        MqttApplicationMessage oversized = await messages.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+        using (JsonDocument json = JsonDocument.Parse(oversized.Payload.ToArray()))
+        {
+            Assert.Equal("BadInvalidArgument", json.RootElement.GetProperty("status").GetString());
+            Assert.Contains("4096", json.RootElement.GetProperty("message").GetString());
+        }
+        Assert.Single(dispatcher.Commands);
         await client.DisconnectAsync();
     }
 

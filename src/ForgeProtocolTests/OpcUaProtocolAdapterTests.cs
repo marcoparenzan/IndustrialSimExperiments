@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Sockets;
+using ForgeSimApp;
 using IndustrialSimLib;
+using Microsoft.Extensions.Configuration;
 using Opc.Ua;
 using Opc.Ua.Client;
 using OpcUaServerLib;
@@ -9,6 +11,46 @@ namespace ForgeProtocolTests;
 
 public sealed class OpcUaProtocolAdapterTests
 {
+    [Theory]
+    [InlineData("true")]
+    [InlineData("false")]
+    public void ForgeSimCommandLinePreservesTheDocumentedCommandSwitch(string value)
+    {
+        string[] normalized = ForgeSimCommandLine.Normalize(["--protocols", "OpcUa", $"--Commands:Enabled={value}"]);
+
+        Assert.Equal(["--protocols", "OpcUa", "--commands-enabled", value], normalized);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task ForgeSimRuntimeCommandSwitchIsExplicitAndDefaultsOff(bool enabled, bool writeAccepted)
+    {
+        int port = ReserveFreePort();
+        var settings = new Dictionary<string, string?>
+        {
+            ["Simulation:Machine"] = "Conveyor",
+            ["Simulation:StepSeconds"] = "0.01",
+            ["Simulation:SpeedFactor"] = "10",
+            ["Ops:Root"] = FindOpsRoot(),
+            ["Protocols:OpcUa:Endpoint"] = $"opc.tcp://localhost:{port}/ForgeProtocolTests",
+        };
+        if (enabled) settings["Commands:Enabled"] = "true";
+        IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
+        await using var host = ForgeSimRuntime.Create(configuration, ["OpcUa"]);
+        await host.StartAsync();
+        using Session session = await ConnectAsync($"opc.tcp://localhost:{port}/ForgeProtocolTests");
+        ushort ns = (ushort)session.NamespaceUris.GetIndex("urn:IndustrialSim:Conveyor");
+        NodeId machineId = Child(session, ObjectIds.ObjectsFolder, ns, "Conveyor");
+        NodeId targetId = Child(session,
+            Child(session, Child(session, Child(session, machineId, ns, "Segments"), ns, "Segment0"), ns, "Vfd"),
+            ns, "TargetFrequency");
+
+        StatusCode status = Write(session, targetId, 25.0);
+        Assert.Equal(writeAccepted ? StatusCodes.Good : StatusCodes.BadNotWritable, status);
+        await host.StopAsync();
+    }
+
     [Fact]
     public async Task ReadOnlyModePublishesOneBrowsableReferenceAndRejectsWrites()
     {
@@ -81,11 +123,13 @@ public sealed class OpcUaProtocolAdapterTests
         {
             Assert.Equal("hertz", argument.Name);
             Assert.Equal(DataTypeIds.Double, argument.DataType);
+            Assert.Equal("Requested drive frequency (Hz)", argument.Description.Text);
         });
         Assert.Collection(outputs, argument =>
         {
             Assert.Equal("applied", argument.Name);
             Assert.Equal(DataTypeIds.Double, argument.DataType);
+            Assert.Equal("Applied drive frequency (Hz)", argument.Description.Text);
         });
 
         IList<object> callOutputs = session.Call(commandsId, setTargetId, 30.0);
@@ -109,6 +153,18 @@ public sealed class OpcUaProtocolAdapterTests
         int port = ((IPEndPoint)listener.LocalEndpoint).Port;
         listener.Stop();
         return port;
+    }
+
+    private static string FindOpsRoot([System.Runtime.CompilerServices.CallerFilePath] string sourcePath = "")
+    {
+        string current = Path.GetDirectoryName(sourcePath)!;
+        while (Directory.GetParent(current) is DirectoryInfo parent)
+        {
+            string candidate = Path.Combine(current, "ops");
+            if (Directory.Exists(candidate)) return candidate;
+            current = parent.FullName;
+        }
+        throw new DirectoryNotFoundException("Could not locate the repository ops folder.");
     }
 
     private static async Task<Session> ConnectAsync(string endpointUrl)
@@ -195,7 +251,10 @@ public sealed class OpcUaProtocolAdapterTests
         ];
         public IReadOnlyCollection<MachineCommand> Commands { get; } =
         [
-            new("SetTarget", [new("hertz", typeof(double), 0, 50)], "Set target", [new("applied", typeof(double))]),
+            new("SetTarget",
+                [new("hertz", typeof(double), 0, 50, "Requested drive frequency", "Hz")],
+                "Set target",
+                [new("applied", typeof(double), Description: "Applied drive frequency", Unit: "Hz")]),
             new("RejectState", []),
             new("RejectArgument", []),
             new("Unsupported", []),

@@ -32,7 +32,8 @@ public sealed class OpcUaProtocolAdapter(string endpointUrl) : IProtocolAdapter,
             throw new InvalidOperationException("A command dispatcher is required when OPC UA commands are enabled.");
         this.machine = machine;
 
-        host = await MyOpcUaServerHost.StartAsync(machine.Name, endpointUrl, (server, configuration) =>
+        string effectiveEndpoint = allowCommands ? LoopbackEndpoint(endpointUrl) : endpointUrl;
+        host = await MyOpcUaServerHost.StartAsync(machine.Name, effectiveEndpoint, (server, configuration) =>
         {
             manager = new MyNodeManager(server, configuration, machine.Name,
                 $"urn:IndustrialSim:{machine.Name}", BuildAddressSpace);
@@ -203,9 +204,26 @@ public sealed class OpcUaProtocolAdapter(string endpointUrl) : IProtocolAdapter,
             Name = parameter.Name,
             DataType = OpcDataType(parameter.DataType),
             ValueRank = ValueRanks.Scalar,
-            Description = parameter.Name,
+            Description = ArgumentDescription(parameter),
         }).ToArray(),
     };
+
+    private static string ArgumentDescription(MachineCommandParameter parameter)
+    {
+        string description = parameter.Description ?? parameter.Name;
+        return string.IsNullOrWhiteSpace(parameter.Unit) ? description : $"{description} ({parameter.Unit})";
+    }
+
+    private static string LoopbackEndpoint(string endpoint)
+    {
+        if (!Uri.TryCreate(endpoint, UriKind.Absolute, out Uri? uri) || uri.Scheme != "opc.tcp")
+            throw new InvalidOperationException($"Invalid OPC UA endpoint '{endpoint}'.");
+        bool loopback = uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase) ||
+            System.Net.IPAddress.TryParse(uri.Host, out System.Net.IPAddress? address) && System.Net.IPAddress.IsLoopback(address);
+        if (!loopback)
+            throw new InvalidOperationException("OPC UA commands require a loopback endpoint (localhost, 127.0.0.1 or ::1).");
+        return new UriBuilder(uri) { Host = "127.0.0.1" }.Uri.AbsoluteUri;
+    }
 
     private static MachineCommandResult AwaitDispatch(Func<Task<MachineCommandResult>> dispatch)
     {

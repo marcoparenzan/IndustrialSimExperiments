@@ -10,6 +10,7 @@
     <ProjectReference Include="../IndustrialSimLib/IndustrialSimLib.csproj" />
     <ProjectReference Include="../ConveyorSimLib/ConveyorSimLib.csproj" />
     <ProjectReference Include="../ForgeScriptingLib/ForgeScriptingLib.csproj" />
+    <ProjectReference Include="../ForgeHostLib/ForgeHostLib.csproj" />
     <ProjectReference Include="../OpcUaServerLib/OpcUaServerLib.csproj" />
     <ProjectReference Include="../MqttServerLib/MqttServerLib.csproj" />
     <ProjectReference Include="../ConsoleDashboardLib/ConsoleDashboardLib.csproj" />

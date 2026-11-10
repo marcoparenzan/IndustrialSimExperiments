@@ -116,6 +116,7 @@ Base configuration lives in `src/ForgeSimApp/appsettings.json`, overridable (in 
     "DurationSeconds": 0
   },
   "Ops": { "Root": "ops" },
+  "Commands": { "Enabled": false },
   "Machines": {
     "Conveyor": { "SegmentCount": 5, "LengthMeters": 50, "TargetFrequencyHz": 30, "PackageSpawnPeriodSeconds": 1, "PackageMassKg": 5 }
   },
@@ -137,7 +138,7 @@ Base configuration lives in `src/ForgeSimApp/appsettings.json`, overridable (in 
 - Endpoint: from `Protocols:OpcUa:Endpoint` (default `opc.tcp://localhost:4840/ForgeSim`).
 - Security: `MessageSecurityMode=None` for local testing; certificate stores are created at runtime under `./pki/{own,trusted,issuers,rejected}`.
 - Address space: every `SimulationTag` path is split on `.` and turned into a folder hierarchy under `Objects/<MachineName>` (e.g. `Objects/Conveyor/Segments/Segment0/Motor/SpeedRpm`), so any `IMachineModule` gets a browsable tree with no protocol-specific code.
-- Values are refreshed once per `SimulationWorker` tick and are read-only from a client's perspective — they are overwritten by the simulation on the next publish.
+- Values are refreshed once per host tick. They are read-only by default; explicit local command mode exposes only tags declared writable and applies their writes through the tick-thread dispatcher.
 
 Browse with any OPC UA client (e.g. UaExpert): connect to the endpoint above, accept the server's self-signed certificate, and browse `Objects/Conveyor`.
 

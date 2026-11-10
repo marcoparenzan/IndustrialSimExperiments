@@ -42,6 +42,10 @@ public sealed class SimulationSettings : CommandSettings
     [Description("Minimum interval between console dashboard redraws.")]
     public int? ConsoleRefreshMilliseconds { get; init; }
 
+    [CommandOption("--Commands:Enabled|--commands-enabled <BOOL>")]
+    [Description("Enable unauthenticated OPC UA/MQTT commands for loopback demos only (default: false).")]
+    public string? CommandsEnabled { get; init; }
+
     public override ValidationResult Validate()
     {
         if (StepSeconds is <= 0) return ValidationResult.Error("--step-seconds must be positive.");
@@ -49,6 +53,8 @@ public sealed class SimulationSettings : CommandSettings
         if (DurationSeconds is < 0) return ValidationResult.Error("--duration cannot be negative.");
         if (MqttPort is <= 0 or > 65535) return ValidationResult.Error("--mqtt-port must be between 1 and 65535.");
         if (ConsoleRefreshMilliseconds is <= 0) return ValidationResult.Error("--console-refresh-ms must be positive.");
+        if (CommandsEnabled is not null && !bool.TryParse(CommandsEnabled, out _))
+            return ValidationResult.Error("--Commands:Enabled must be true or false.");
         return ValidationResult.Success();
     }
 }

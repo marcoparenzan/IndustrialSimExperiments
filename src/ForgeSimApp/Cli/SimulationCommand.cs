@@ -1,12 +1,7 @@
-using ConsoleDashboardLib;
-using ConveyorSimLib;
 using ForgeSimApp;
-using IndustrialSimLib;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using MqttServerLib;
-using OpcUaServerLib;
 using Spectre.Console.Cli;
 using System.Globalization;
 
@@ -32,26 +27,7 @@ public sealed class SimulationCommand : AsyncCommand<SimulationSettings>
             : builder.Configuration.GetSection("Simulation:Protocols").Get<string[]>() ?? ["OpcUa"];
         builder.Services.AddSingleton<IReadOnlyList<string>>(enabledProtocols);
 
-        builder.Services.Configure<ConveyorOptions>(builder.Configuration.GetSection("Machines:Conveyor"));
-        builder.Services.AddSingleton<IMachineModule>(services =>
-        {
-            string machine = builder.Configuration["Simulation:Machine"] ?? "Conveyor";
-            string configuredRoot = builder.Configuration["Ops:Root"] ?? "ops";
-            string opsRoot = Path.IsPathRooted(configuredRoot)
-                ? configuredRoot
-                : Path.Combine(AppContext.BaseDirectory, configuredRoot);
-            return SimulationMachineFactory.Create(
-                machine,
-                opsRoot,
-                services.GetRequiredService<Microsoft.Extensions.Options.IOptions<ConveyorOptions>>().Value);
-        });
-        builder.Services.AddSingleton<IProtocolAdapter>(_ => new OpcUaProtocolAdapter(
-            builder.Configuration["Protocols:OpcUa:Endpoint"] ?? "opc.tcp://localhost:4840/ForgeSim"));
-        builder.Services.AddSingleton<IProtocolAdapter>(_ => new MqttProtocolAdapter(
-            builder.Configuration.GetValue("Protocols:Mqtt:Port", 1883),
-            builder.Configuration["Protocols:Mqtt:TopicRoot"] ?? "ForgeSim"));
-        builder.Services.AddSingleton<IProtocolAdapter>(_ => new ConsoleDashboardProtocolAdapter(
-            TimeSpan.FromMilliseconds(builder.Configuration.GetValue("Protocols:Console:RefreshIntervalMs", 200))));
+        builder.Services.AddSingleton(_ => ForgeSimRuntime.Create(builder.Configuration, enabledProtocols));
         builder.Services.AddHostedService<SimulationWorker>();
 
         await builder.Build().RunAsync();
@@ -70,6 +46,8 @@ public sealed class SimulationCommand : AsyncCommand<SimulationSettings>
         if (settings.MqttPort is { } mqttPort) overrides["Protocols:Mqtt:Port"] = mqttPort.ToString(CultureInfo.InvariantCulture);
         if (settings.MqttTopicRoot is not null) overrides["Protocols:Mqtt:TopicRoot"] = settings.MqttTopicRoot;
         if (settings.ConsoleRefreshMilliseconds is { } consoleRefreshMs) overrides["Protocols:Console:RefreshIntervalMs"] = consoleRefreshMs.ToString(CultureInfo.InvariantCulture);
+        if (settings.CommandsEnabled is { } commandsEnabled)
+            overrides["Commands:Enabled"] = bool.Parse(commandsEnabled).ToString(CultureInfo.InvariantCulture);
 
         return overrides;
     }

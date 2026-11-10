@@ -4,7 +4,9 @@ public sealed record MachineCommandParameter(
     string Name,
     Type DataType,
     double? Minimum = null,
-    double? Maximum = null);
+    double? Maximum = null,
+    string? Description = null,
+    string? Unit = null);
 
 public sealed record MachineCommand
 {

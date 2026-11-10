@@ -246,7 +246,7 @@ function tags = conveyor_tags(settings)
 end
 
 function commands = conveyor_commands()
-    setTargetInputs = {conveyor_argument('hertz', 'double', 0.0, 50.0)};
+    setTargetInputs = {conveyor_argument('hertz', 'double', 0.0, 50.0, 'Target frequency for every drive', 'Hz')};
     commands = { ...
         conveyor_command('Start', 'Start with the configured target frequency', {}, @conveyor_start), ...
         conveyor_command('Stop', 'Ramp every drive to zero', {}, @conveyor_stop), ...
@@ -260,8 +260,9 @@ function descriptor = conveyor_tag(path, dataType, unit, minimum, maximum, acces
         'access', access, 'source', source, 'description', description);
 end
 
-function descriptor = conveyor_argument(name, dataType, minimum, maximum)
-    descriptor = struct('name', name, 'dataType', dataType, 'min', minimum, 'max', maximum);
+function descriptor = conveyor_argument(name, dataType, minimum, maximum, description, unit)
+    descriptor = struct('name', name, 'dataType', dataType, 'min', minimum, 'max', maximum, ...
+        'description', description, 'unit', unit);
 end
 
 function descriptor = conveyor_command(name, description, inputs, handler)

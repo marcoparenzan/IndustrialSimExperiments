@@ -8,6 +8,7 @@ namespace MqttServerLib;
 
 public sealed class MqttProtocolAdapter(int port, string topicRoot = "IndustrialSim") : IProtocolAdapter, ICommandAwareAdapter
 {
+    private const int MaxCommandPayloadBytes = 4096;
     private static readonly TimeSpan DispatchTimeout = TimeSpan.FromSeconds(2);
     private readonly MqttServerFactory factory = new();
     private readonly Dictionary<string, string> topics = new(StringComparer.Ordinal);
@@ -35,10 +36,16 @@ public sealed class MqttProtocolAdapter(int port, string topicRoot = "Industrial
             throw new InvalidOperationException("A command dispatcher is required when MQTT commands are enabled.");
         this.machine = machine;
 
-        var options = factory.CreateServerOptionsBuilder()
+        var optionsBuilder = factory.CreateServerOptionsBuilder()
             .WithDefaultEndpoint()
-            .WithDefaultEndpointPort(port)
-            .Build();
+            .WithDefaultEndpointPort(port);
+        if (allowCommands)
+        {
+            optionsBuilder
+                .WithDefaultEndpointBoundIPAddress(System.Net.IPAddress.Loopback)
+                .WithDefaultEndpointBoundIPV6Address(System.Net.IPAddress.IPv6Loopback);
+        }
+        var options = optionsBuilder.Build();
         server = factory.CreateMqttServer(options);
 
         topics.Clear();
@@ -91,7 +98,12 @@ public sealed class MqttProtocolAdapter(int port, string topicRoot = "Industrial
         if (!commandTopics.TryGetValue(eventArgs.ApplicationMessage.Topic, out MachineCommand? command)) return;
 
         MachineCommandResult result;
-        try
+        if (eventArgs.ApplicationMessage.Payload.Length > MaxCommandPayloadBytes)
+        {
+            result = new(CommandStatus.BadInvalidArgument,
+                $"Command payload exceeds the {MaxCommandPayloadBytes} byte limit.");
+        }
+        else try
         {
             using JsonDocument document = JsonDocument.Parse(eventArgs.ApplicationMessage.Payload.ToArray());
             if (document.RootElement.ValueKind != JsonValueKind.Array)

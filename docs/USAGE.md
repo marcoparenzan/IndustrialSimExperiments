@@ -40,10 +40,13 @@ dotnet run --project src/ForgeSimApp                                        # al
 dotnet run --project src/ForgeSimApp -- --protocols OpcUa --protocols Mqtt  # no console dashboard
 dotnet run --project src/ForgeSimApp -- --machine Conveyor --duration 10    # default scripted conveyor, 10 s
 dotnet run --project src/ForgeSimApp -- --machine ConveyorCs --duration 10  # temporary C# oracle
+dotnet run --project src/ForgeSimApp -- --protocols OpcUa --protocols Mqtt --Commands:Enabled=true
 dotnet run --project src/ForgeSimApp -- --help
 ```
 
 Machine and protocol options, configuration and the exposed tags are in the [README](../README.md) and in [CONVEYOR.md](../CONVEYOR.md).
+
+Remote commands are **off by default**. `--Commands:Enabled=true` enables writable OPC UA tags/methods and MQTT `_cmd` topics for local demonstrations only. In this mode both servers bind to IPv4 loopback. OPC UA still uses SecurityMode None and the embedded MQTT broker has no authentication or topic authorization: any local MQTT client can publish command messages or publish on ordinary tag topics. Do not expose command mode to a LAN or the internet. MQTT command payloads are limited to 4,096 bytes.
 
 ### The data gateway
 
@@ -92,6 +95,7 @@ To read the same tags from a console client instead: `dotnet run --project src/O
 |---|---|
 | `NU1103` for `MatSharp.Interpreter` | The local feed in `NuGet.config` must contain `0.1.1-net11-preview.3` |
 | Port 4840 or 4841 already in use | Another ForgeSimApp or course server is running |
+| A remote-command endpoint refuses to start | Command mode accepts loopback endpoints only; use `localhost` or `127.0.0.1` |
 | The console dashboard hangs | It needs an interactive terminal; disable it with `--protocols OpcUa --protocols Mqtt` |
 | VFD dashboard shows "ForgeSimApp unavailable" | Start ForgeSimApp with `--protocols OpcUa` first |
 | Course `BadCertificateUntrusted` | Processes started with different `UACOURSE_ARTIFACTS_ROOT` values |
