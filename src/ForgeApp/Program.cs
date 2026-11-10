@@ -29,6 +29,7 @@ builder.WebHost.UseStaticWebAssets();
 if (builder.Configuration["urls"] is null) builder.WebHost.UseUrls("http://localhost:5090");
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddSingleton<StudioRuntime>();
+builder.Services.AddScoped<QueryService>();
 builder.Services.AddSingleton<ISignalSource>(sp => sp.GetRequiredService<StudioRuntime>());
 builder.Services.AddSingleton<SignalSources>();
 var app = builder.Build();
@@ -44,3 +45,4 @@ app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 Console.WriteLine($"Ops:Root = {app.Services.GetRequiredService<StudioRuntime>().OpsRoot}");
 await app.RunAsync();
 return 0;
+
