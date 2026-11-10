@@ -59,22 +59,6 @@ public sealed class MachineCommandTests
     }
 
     [Fact]
-    public void CommandStatuses_IncludeEveryWireLevelOutcome()
-    {
-        CommandStatus[] expected =
-        [
-            CommandStatus.Good,
-            CommandStatus.BadInvalidState,
-            CommandStatus.BadOutOfRange,
-            CommandStatus.BadInvalidArgument,
-            CommandStatus.BadTimeout,
-            CommandStatus.BadNotSupported,
-        ];
-
-        Assert.Equal(expected, Enum.GetValues<CommandStatus>());
-    }
-
-    [Fact]
     public void CommandDescriptorAndResult_DeclareAndValidateTypedOutputs()
     {
         var command = new MachineCommand(

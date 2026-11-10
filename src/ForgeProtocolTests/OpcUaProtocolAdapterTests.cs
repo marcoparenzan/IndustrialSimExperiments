@@ -31,6 +31,10 @@ public sealed class OpcUaProtocolAdapterTests
         ReferenceDescription speedReference = Assert.Single(
             Browse(session, lineId), reference => reference.BrowseName == new QualifiedName("Speed", ns));
         NodeId speedId = ExpandedNodeId.ToNodeId(speedReference.NodeId, session.NamespaceUris);
+        NodeId targetId = Child(session, lineId, ns, "Target");
+
+        Assert.DoesNotContain(Browse(session, machineId), reference => reference.BrowseName == new QualifiedName("Commands", ns));
+        Assert.Equal(AccessLevels.CurrentRead, Assert.IsType<VariableNode>(session.ReadNode(targetId)).UserAccessLevel);
 
         DataValue read = session.ReadValue(speedId);
         Assert.True(StatusCode.IsGood(read.StatusCode));
@@ -38,6 +42,64 @@ public sealed class OpcUaProtocolAdapterTests
 
         StatusCode write = Write(session, speedId, 20.0);
         Assert.Equal(StatusCodes.BadNotWritable, write);
+        Assert.Equal(StatusCodes.BadNotWritable, Write(session, targetId, 20.0));
+    }
+
+    [Fact]
+    public async Task CommandModeExposesWritableTagsAndTypedMethodsWithWireStatusMapping()
+    {
+        int port = ReserveFreePort();
+        string endpointUrl = $"opc.tcp://localhost:{port}/ForgeProtocolTests";
+        var machine = new FakeMachine();
+        var dispatcher = new FakeDispatcher();
+        await using var adapter = new OpcUaProtocolAdapter(endpointUrl);
+        adapter.UseDispatcher(dispatcher, allowCommands: true);
+        await adapter.StartAsync(machine);
+
+        using Session session = await ConnectAsync(endpointUrl);
+        ushort ns = (ushort)session.NamespaceUris.GetIndex("urn:IndustrialSim:TestMachine");
+        NodeId machineId = Child(session, ObjectIds.ObjectsFolder, ns, "TestMachine");
+        NodeId lineId = Child(session, machineId, ns, "Line");
+        NodeId targetId = Child(session, lineId, ns, "Target");
+        NodeId commandsId = Child(session, machineId, ns, "Commands");
+        NodeId setTargetId = Child(session, commandsId, ns, "SetTarget");
+
+        Node variable = session.ReadNode(targetId);
+        Assert.Equal(AccessLevels.CurrentReadOrWrite, Assert.IsType<VariableNode>(variable).UserAccessLevel);
+        Assert.Equal(StatusCodes.Good, Write(session, targetId, 25.0));
+        Assert.Equal(("Line.Target", 25.0), Assert.Single(dispatcher.Writes));
+
+        ReferenceDescription inputReference = Assert.Single(Browse(session, setTargetId),
+            reference => reference.BrowseName.Name == BrowseNames.InputArguments);
+        ReferenceDescription outputReference = Assert.Single(Browse(session, setTargetId),
+            reference => reference.BrowseName.Name == BrowseNames.OutputArguments);
+        Argument[] inputs = DecodeArguments(session.ReadValue(
+            ExpandedNodeId.ToNodeId(inputReference.NodeId, session.NamespaceUris)).Value);
+        Argument[] outputs = DecodeArguments(session.ReadValue(
+            ExpandedNodeId.ToNodeId(outputReference.NodeId, session.NamespaceUris)).Value);
+        Assert.Collection(inputs, argument =>
+        {
+            Assert.Equal("hertz", argument.Name);
+            Assert.Equal(DataTypeIds.Double, argument.DataType);
+        });
+        Assert.Collection(outputs, argument =>
+        {
+            Assert.Equal("applied", argument.Name);
+            Assert.Equal(DataTypeIds.Double, argument.DataType);
+        });
+
+        IList<object> callOutputs = session.Call(commandsId, setTargetId, 30.0);
+        Assert.Equal(30.0, Assert.Single(callOutputs));
+        Assert.Equal(30.0, dispatcher.Commands.Single(command => command.Name == "SetTarget").Arguments["hertz"]);
+
+        Assert.Equal(StatusCodes.BadOutOfRange, Write(session, targetId, 60.0));
+        AssertCallStatus(session, commandsId, setTargetId, StatusCodes.BadOutOfRange, 60.0);
+        Assert.Single(dispatcher.Writes);
+        Assert.Single(dispatcher.Commands, command => command.Name == "SetTarget");
+        AssertCallStatus(session, commandsId, Child(session, commandsId, ns, "RejectState"), StatusCodes.BadInvalidState);
+        AssertCallStatus(session, commandsId, Child(session, commandsId, ns, "RejectArgument"), StatusCodes.BadInvalidArgument);
+        AssertCallStatus(session, commandsId, Child(session, commandsId, ns, "Unsupported"), StatusCodes.BadNotSupported);
+        AssertCallStatus(session, commandsId, Child(session, commandsId, ns, "Hang"), StatusCodes.BadTimeout);
     }
 
     private static int ReserveFreePort()
@@ -87,6 +149,23 @@ public sealed class OpcUaProtocolAdapterTests
         return references;
     }
 
+    private static NodeId Child(Session session, NodeId parent, ushort ns, string name)
+    {
+        ReferenceDescription reference = Assert.Single(Browse(session, parent),
+            candidate => candidate.BrowseName == new QualifiedName(name, ns));
+        return ExpandedNodeId.ToNodeId(reference.NodeId, session.NamespaceUris);
+    }
+
+    private static void AssertCallStatus(Session session, NodeId objectId, NodeId methodId, StatusCode expected, params object[] arguments)
+    {
+        ServiceResultException error = Assert.Throws<ServiceResultException>(() => session.Call(objectId, methodId, arguments));
+        Assert.Equal(expected, error.StatusCode);
+    }
+
+    private static Argument[] DecodeArguments(object value) => Assert.IsType<ExtensionObject[]>(value)
+        .Select(extension => Assert.IsType<Argument>(extension.Body))
+        .ToArray();
+
     private static StatusCode Write(Session session, NodeId nodeId, object value)
     {
         var writes = new WriteValueCollection
@@ -97,15 +176,62 @@ public sealed class OpcUaProtocolAdapterTests
         return results[0];
     }
 
-    private sealed class FakeMachine : IMachineModule
+    private sealed class FakeMachine : ICommandableMachine
     {
+        private double target = 10;
         public string Name => "TestMachine";
         public double SimulationTime => 0;
-        public IReadOnlyCollection<SimulationTag> Tags { get; } =
+        public IReadOnlyCollection<SimulationTag> Tags =>
         [
             SimulationTag.Create("Line.Speed", () => 12.5),
+            SimulationTag.Create("Line.Target", () => target, value => target = value) with
+            {
+                Minimum = 0,
+                Maximum = 50,
+                Unit = "Hz",
+                Description = "Requested line frequency",
+            },
             SimulationTag.Create("Running", () => true),
         ];
+        public IReadOnlyCollection<MachineCommand> Commands { get; } =
+        [
+            new("SetTarget", [new("hertz", typeof(double), 0, 50)], "Set target", [new("applied", typeof(double))]),
+            new("RejectState", []),
+            new("RejectArgument", []),
+            new("Unsupported", []),
+            new("Hang", []),
+        ];
         public void Step(double deltaTimeSeconds) { }
+        public MachineCommandResult ExecuteCommand(string name, IReadOnlyDictionary<string, object?> arguments) =>
+            throw new NotSupportedException("The integration test uses its dispatcher.");
+    }
+
+    private sealed class FakeDispatcher : ICommandDispatcher
+    {
+        public List<(string Path, object? Value)> Writes { get; } = [];
+        public List<(string Name, IReadOnlyDictionary<string, object?> Arguments)> Commands { get; } = [];
+
+        public Task<MachineCommandResult> WriteTagAsync(string tagPath, object? value, CancellationToken cancellationToken = default)
+        {
+            Writes.Add((tagPath, value));
+            return Task.FromResult(new MachineCommandResult(CommandStatus.Good));
+        }
+
+        public Task<MachineCommandResult> DispatchAsync(
+            string commandName,
+            IReadOnlyDictionary<string, object?> arguments,
+            CancellationToken cancellationToken = default)
+        {
+            Commands.Add((commandName, arguments));
+            return commandName switch
+            {
+                "SetTarget" => Task.FromResult(new MachineCommandResult(CommandStatus.Good, Outputs: [arguments["hertz"]])),
+                "RejectState" => Task.FromResult(new MachineCommandResult(CommandStatus.BadInvalidState)),
+                "RejectArgument" => Task.FromResult(new MachineCommandResult(CommandStatus.BadInvalidArgument)),
+                "Unsupported" => Task.FromResult(new MachineCommandResult(CommandStatus.BadNotSupported)),
+                "Hang" => new TaskCompletionSource<MachineCommandResult>(TaskCreationOptions.RunContinuationsAsynchronously).Task,
+                _ => Task.FromResult(new MachineCommandResult(CommandStatus.BadNotSupported)),
+            };
+        }
     }
 }

@@ -4,19 +4,32 @@ using Opc.Ua.Server;
 
 namespace OpcUaServerLib;
 
-public sealed class OpcUaProtocolAdapter(string endpointUrl) : IProtocolAdapter
+public sealed class OpcUaProtocolAdapter(string endpointUrl) : IProtocolAdapter, ICommandAwareAdapter
 {
+    private static readonly TimeSpan DispatchTimeout = TimeSpan.FromSeconds(2);
     private readonly Dictionary<string, BaseDataVariableState> nodes = new(StringComparer.Ordinal);
     private MyOpcUaServerHost? host;
     private MyNodeManager? manager;
     private IMachineModule? machine;
+    private ICommandDispatcher? dispatcher;
+    private bool allowCommands;
 
     public string Name => "OpcUa";
+
+    public void UseDispatcher(ICommandDispatcher dispatcher, bool allowCommands)
+    {
+        ArgumentNullException.ThrowIfNull(dispatcher);
+        if (host is not null) throw new InvalidOperationException("Command mode must be configured before the OPC UA adapter starts.");
+        this.dispatcher = dispatcher;
+        this.allowCommands = allowCommands;
+    }
 
     public async Task StartAsync(IMachineModule machine, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(machine);
         if (host is not null) throw new InvalidOperationException("The OPC UA adapter is already running.");
+        if (allowCommands && dispatcher is null)
+            throw new InvalidOperationException("A command dispatcher is required when OPC UA commands are enabled.");
         this.machine = machine;
 
         host = await MyOpcUaServerHost.StartAsync(machine.Name, endpointUrl, (server, configuration) =>
@@ -76,12 +89,16 @@ public sealed class OpcUaProtocolAdapter(string endpointUrl) : IProtocolAdapter
             }
             nodes.Add(tag.Path, CreateVariable(parent, parts[^1], tag));
         }
+
+        if (allowCommands && machine is ICommandableMachine commandable && commandable.Commands.Count > 0)
+            CreateCommands(root, commandable.Commands);
     }
 
-    private static BaseDataVariableState CreateVariable(NodeState parent, string name, SimulationTag tag)
+    private BaseDataVariableState CreateVariable(NodeState parent, string name, SimulationTag tag)
     {
         bool isArray = tag.DataType.IsArray;
         Type elementType = isArray ? tag.DataType.GetElementType()! : tag.DataType;
+        bool writable = allowCommands && tag.IsWritable;
         var node = new BaseDataVariableState(parent)
         {
             SymbolicName = name,
@@ -92,13 +109,130 @@ public sealed class OpcUaProtocolAdapter(string endpointUrl) : IProtocolAdapter
             DisplayName = name,
             DataType = OpcDataType(elementType),
             ValueRank = isArray ? ValueRanks.OneDimension : ValueRanks.Scalar,
-            AccessLevel = AccessLevels.CurrentRead,
-            UserAccessLevel = AccessLevels.CurrentRead,
+            AccessLevel = writable ? AccessLevels.CurrentReadOrWrite : AccessLevels.CurrentRead,
+            UserAccessLevel = writable ? AccessLevels.CurrentReadOrWrite : AccessLevels.CurrentRead,
             Value = tag.Value
         };
+        if (writable)
+        {
+            node.OnWriteValue = (ISystemContext context, NodeState state, NumericRange range, QualifiedName encoding,
+                ref object value, ref StatusCode status, ref DateTime timestamp) =>
+            {
+                if (range != NumericRange.Empty) return StatusCodes.BadIndexRangeInvalid;
+                MachineCommandResult validation = MachineCommandValidator.ValidateWrite(tag, value, out object? coerced);
+                if (!validation.IsGood) return OpcStatus(validation.Status);
+
+                MachineCommandResult result = AwaitDispatch(() => dispatcher!.WriteTagAsync(tag.Path, coerced));
+                if (result.IsGood)
+                {
+                    value = coerced!;
+                    timestamp = DateTime.UtcNow;
+                }
+                return OpcStatus(result.Status);
+            };
+        }
         parent.AddChild(node);   // the aggregated child already yields the Organizes reference (an explicit AddReference would list it twice)
         return node;
     }
+
+    private void CreateCommands(NodeState root, IReadOnlyCollection<MachineCommand> commands)
+    {
+        NodeState folder = root.AddFolder("Commands");
+        foreach (MachineCommand command in commands)
+        {
+            var method = new MethodState(folder)
+            {
+                SymbolicName = command.Name,
+                NodeId = new NodeId($"{folder.NodeId.Identifier}.{command.Name}", folder.NodeId.NamespaceIndex),
+                BrowseName = new QualifiedName(command.Name, folder.BrowseName.NamespaceIndex),
+                DisplayName = command.Name,
+                Description = command.Description,
+                ReferenceTypeId = ReferenceTypeIds.HasComponent,
+                Executable = true,
+                UserExecutable = true,
+            };
+            method.InputArguments = CreateArguments(method, BrowseNames.InputArguments, command.Parameters);
+            method.OutputArguments = CreateArguments(method, BrowseNames.OutputArguments, command.OutputParameters);
+            method.OnCallMethod = (ISystemContext context, MethodState state, IList<object> input, IList<object> output) =>
+                Call(command, input, output);
+            folder.AddChild(method);
+        }
+    }
+
+    private ServiceResult Call(MachineCommand command, IList<object> input, IList<object> output)
+    {
+        if (input.Count != command.Parameters.Count) return StatusCodes.BadInvalidArgument;
+
+        var arguments = new Dictionary<string, object?>(StringComparer.Ordinal);
+        for (int index = 0; index < command.Parameters.Count; index++)
+        {
+            MachineCommandParameter parameter = command.Parameters[index];
+            MachineCommandResult coercion = MachineCommandValidator.Coerce(parameter.DataType, input[index], out object? coerced);
+            if (!coercion.IsGood) return OpcStatus(coercion.Status);
+            arguments.Add(parameter.Name, coerced);
+        }
+
+        MachineCommandResult validation = MachineCommandValidator.Validate(command, arguments);
+        if (!validation.IsGood) return OpcStatus(validation.Status);
+
+        MachineCommandResult result = AwaitDispatch(() => dispatcher!.DispatchAsync(command.Name, arguments));
+        result = MachineCommandValidator.ValidateResult(command, result);
+        if (!result.IsGood) return OpcStatus(result.Status);
+
+        for (int index = 0; index < result.Outputs.Count; index++) output[index] = result.Outputs[index]!;
+        return ServiceResult.Good;
+    }
+
+    private static PropertyState<Argument[]> CreateArguments(
+        MethodState method,
+        string name,
+        IReadOnlyList<MachineCommandParameter> parameters) => new(method)
+    {
+        SymbolicName = name,
+        NodeId = new NodeId($"{method.NodeId.Identifier}.{name}", method.NodeId.NamespaceIndex),
+        BrowseName = new QualifiedName(name),
+        DisplayName = name,
+        ReferenceTypeId = ReferenceTypeIds.HasProperty,
+        TypeDefinitionId = VariableTypeIds.PropertyType,
+        DataType = DataTypeIds.Argument,
+        ValueRank = ValueRanks.OneDimension,
+        AccessLevel = AccessLevels.CurrentRead,
+        UserAccessLevel = AccessLevels.CurrentRead,
+        Value = parameters.Select(parameter => new Argument
+        {
+            Name = parameter.Name,
+            DataType = OpcDataType(parameter.DataType),
+            ValueRank = ValueRanks.Scalar,
+            Description = parameter.Name,
+        }).ToArray(),
+    };
+
+    private static MachineCommandResult AwaitDispatch(Func<Task<MachineCommandResult>> dispatch)
+    {
+        try
+        {
+            return dispatch().WaitAsync(DispatchTimeout).GetAwaiter().GetResult();
+        }
+        catch (TimeoutException)
+        {
+            return new(CommandStatus.BadTimeout, $"The command dispatcher did not respond within {DispatchTimeout.TotalSeconds:0} seconds.");
+        }
+        catch (OperationCanceledException)
+        {
+            return new(CommandStatus.BadTimeout, "The command dispatch was cancelled.");
+        }
+    }
+
+    internal static StatusCode OpcStatus(CommandStatus status) => status switch
+    {
+        CommandStatus.Good => StatusCodes.Good,
+        CommandStatus.BadInvalidState => StatusCodes.BadInvalidState,
+        CommandStatus.BadOutOfRange => StatusCodes.BadOutOfRange,
+        CommandStatus.BadInvalidArgument => StatusCodes.BadInvalidArgument,
+        CommandStatus.BadTimeout => StatusCodes.BadTimeout,
+        CommandStatus.BadNotSupported => StatusCodes.BadNotSupported,
+        _ => StatusCodes.BadUnexpectedError,
+    };
 
     private static NodeId OpcDataType(Type type) => type == typeof(bool) ? DataTypeIds.Boolean
         : type == typeof(int) ? DataTypeIds.Int32
