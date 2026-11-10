@@ -1,11 +1,9 @@
 using System.Collections.Concurrent;
+using ForgeScreensLib;
 using Opc.Ua;
 using Opc.Ua.Client;
-using UaCourse.Web.Modules;
 
 namespace UaCourse.Web.Services;
-
-public record SignalValue(object? Value, StatusCode Quality, DateTime SourceTimestamp);
 
 // One shared connection for the lab; components do not own sessions.
 public sealed class UaConnection(ScreenCatalog catalog, ILogger<UaConnection> logger) : BackgroundService, ISignalSource
@@ -14,6 +12,7 @@ public sealed class UaConnection(ScreenCatalog catalog, ILogger<UaConnection> lo
     private readonly ConcurrentDictionary<string, SignalValue> signals = new();
     private readonly ConcurrentQueue<string> events = new();
     private Session? session;
+    public string Name => ScreenSources.Course;
     public bool Connected { get; private set; }
     public string Status { get; private set; } = "Connecting";
     public IReadOnlyList<string> Events => events.ToArray();

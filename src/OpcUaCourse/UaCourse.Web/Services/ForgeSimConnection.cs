@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
+using ForgeScreensLib;
 using Opc.Ua;
 using Opc.Ua.Client;
-using UaCourse.Web.Modules;
 
 namespace UaCourse.Web.Services;
 
@@ -11,6 +11,7 @@ public sealed class ForgeSimConnection(ScreenCatalog catalog, IConfiguration con
     : BackgroundService, ISignalSource
 {
     private readonly ConcurrentDictionary<string, SignalValue> signals = new();
+    public string Name => ScreenSources.ForgeSim;
     public bool Connected { get; private set; }
     public string Status { get; private set; } = "Connecting to ForgeSimApp";
     public string Endpoint => configuration["ForgeSim:Endpoint"] ?? Lessons.ForgeSimEndpoint;

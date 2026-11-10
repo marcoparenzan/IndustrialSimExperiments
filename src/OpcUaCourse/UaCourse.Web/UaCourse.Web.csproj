@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\UaCourse\UaCourse.csproj" />
+    <ProjectReference Include="..\..\ForgeScreensLib\ForgeScreensLib.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

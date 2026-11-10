@@ -1,9 +1,12 @@
-namespace UaCourse.Web.Modules;
+using System.Text.Json;
+
+namespace ForgeScreensLib;
 
 public static class ScreenSources
 {
     public const string Course = "course";       // the course server (default): Reactor1 commands, events, recipes
     public const string ForgeSim = "forgesim";   // ForgeSimApp's OPC UA server: read-only tags, labels are tag paths
+    public const string Local = "local";         // selected machine's immutable in-process snapshot
 }
 public record SignalLabel(string Node, string Caption, string Unit, double X, double Y, string Format = "F1");
 public record ScreenCommand(string Caption, string Method, double X, double Y);
@@ -15,9 +18,36 @@ public record ScreenDefinition(string Id, string Title, string Description, stri
 
 public sealed class ScreenCatalog
 {
-    public IReadOnlyList<ScreenDefinition> Screens { get; } =
+    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
+
+    public ScreenCatalog() : this(CourseScreens) { }
+    private ScreenCatalog(IReadOnlyList<ScreenDefinition> screens) => Screens = screens;
+    public IReadOnlyList<ScreenDefinition> Screens { get; }
+
+    public static ScreenCatalog ForMachine(string opsRoot, string machine)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(opsRoot);
+        ArgumentException.ThrowIfNullOrWhiteSpace(machine);
+        string hmiRoot = Path.GetFullPath(Path.Combine(opsRoot, "machines", machine, "hmi"));
+        if (!Directory.Exists(hmiRoot)) return new ScreenCatalog([]);
+        ScreenDefinition[] screens = Directory.EnumerateFiles(hmiRoot, "*.json", SearchOption.TopDirectoryOnly)
+            .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
+            .Select(path => JsonSerializer.Deserialize<ScreenDefinition>(File.ReadAllText(path), JsonOptions)
+                ?? throw new InvalidDataException($"HMI definition '{path}' is empty."))
+            .Select(screen => screen with
+            {
+                Source = string.IsNullOrWhiteSpace(screen.Source) ? ScreenSources.Local : screen.Source,
+                Background = screen.Background.StartsWith('/')
+                    ? screen.Background
+                    : $"/hmi-assets/{Uri.EscapeDataString(machine)}/{Uri.EscapeDataString(screen.Background)}",
+            })
+            .ToArray();
+        return new ScreenCatalog(screens);
+    }
+
+    private static IReadOnlyList<ScreenDefinition> CourseScreens { get; } =
     [
-        new("water", "Water plant", "Filters, wells and tanks · synoptic redrawn from the reference screen", "/screens/water.svg",
+        new("water", "Water plant", "Filters, wells and tanks · synoptic redrawn from the reference screen", "/_content/ForgeScreensLib/screens/water.svg",
         [
             new("WaterPlant.Influent", "Influent", "MGD", 8, 13),
             new("WaterPlant.FilterLevel", "Filter level", "in", 8, 36),
@@ -36,13 +66,13 @@ public sealed class ScreenCatalog
             new("WaterPlant.Filter5", "Filter 5", "GPM", 64, 5), new("WaterPlant.Filter6", "Filter 6", "GPM", 74, 5),
             new("WaterPlant.Filter7", "Filter 7", "GPM", 84, 5), new("WaterPlant.Filter8", "Filter 8", "GPM", 94, 5)
         ]) { Commands = [new("Start process", "Start", 48, 61), new("Stop", "Stop", 65, 61)] },
-        new("reactor", "Reactor and recipes", "ObjectType, methods, quality and structured data · lessons 05–10", "/screens/reactor.svg",
+        new("reactor", "Reactor and recipes", "ObjectType, methods, quality and structured data · lessons 05–10", "/_content/ForgeScreensLib/screens/reactor.svg",
         [
             new("Reactor1.Temperature", "Temperature", "°C", 50, 45),
             new("Reactor1.Setpoint", "Setpoint", "°C", 76, 25),
             new("Reactor1.Running", "Running", "", 24, 25)
         ]) { Commands = [new("Start", "Start", 24, 55), new("Stop", "Stop", 76, 55)] },
-        new("vfd", "VFD drive", "Live values of a conveyor segment's drive, read from ForgeSimApp · schematic drawn for this course", "/screens/vfd.svg",
+        new("vfd", "VFD drive", "Live values of a conveyor segment's drive, read from ForgeSimApp · schematic drawn for this course", "/_content/ForgeScreensLib/screens/vfd.svg",
         [
             new("Supply.LineLineVoltage", "Supply V LL", "V", 11.5, 57),
             new("Supply.Frequency", "Supply f", "Hz", 11.5, 67),

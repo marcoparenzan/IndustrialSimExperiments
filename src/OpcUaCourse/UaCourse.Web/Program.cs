@@ -1,6 +1,6 @@
 using UaCourse.Web.Components;
-using UaCourse.Web.Modules;
 using UaCourse.Web.Services;
+using ForgeScreensLib;
 using Microsoft.AspNetCore.DataProtection;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,8 +15,10 @@ builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 builder.Services.AddSingleton<ScreenCatalog>();
 builder.Services.AddSingleton<UaConnection>();
+builder.Services.AddSingleton<ISignalSource>(sp => sp.GetRequiredService<UaConnection>());
 builder.Services.AddHostedService(sp => sp.GetRequiredService<UaConnection>());
 builder.Services.AddSingleton<ForgeSimConnection>();
+builder.Services.AddSingleton<ISignalSource>(sp => sp.GetRequiredService<ForgeSimConnection>());
 builder.Services.AddHostedService(sp => sp.GetRequiredService<ForgeSimConnection>());
 builder.Services.AddSingleton<SignalSources>();
 

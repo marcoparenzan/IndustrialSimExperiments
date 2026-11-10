@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/Core/">
     <Project Path="ForgeHostLib/ForgeHostLib.csproj" />
+    <Project Path="ForgeScreensLib/ForgeScreensLib.csproj" />
     <Project Path="ForgeScriptingLib/ForgeScriptingLib.csproj" />
     <Project Path="IndustrialSimLib/IndustrialSimLib.csproj" />
   </Folder>

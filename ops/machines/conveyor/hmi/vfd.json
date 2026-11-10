@@ -1,0 +1,28 @@
+{
+  "id": "vfd",
+  "title": "Conveyor VFD drive",
+  "description": "Live values and controls for the first conveyor drive.",
+  "background": "vfd.svg",
+  "source": "local",
+  "labels": [
+    { "node": "Supply.LineLineVoltage", "caption": "Supply V LL", "unit": "V", "x": 11.5, "y": 57 },
+    { "node": "Supply.Frequency", "caption": "Supply f", "unit": "Hz", "x": 11.5, "y": 67 },
+    { "node": "Segments.Segment0.Vfd.BusVoltage", "caption": "DC bus", "unit": "V", "x": 53.5, "y": 57 },
+    { "node": "Segments.Segment0.Vfd.BusVoltageNominal", "caption": "Nominal bus", "unit": "V", "x": 53.5, "y": 64 },
+    { "node": "Segments.Segment0.Vfd.OutputFrequency", "caption": "Output f", "unit": "Hz", "x": 75.5, "y": 57 },
+    { "node": "Segments.Segment0.Vfd.OutputVoltage", "caption": "Output V", "unit": "V", "x": 75.5, "y": 67 },
+    { "node": "Segments.Segment0.Vfd.HeatsinkTemp", "caption": "Heatsink", "unit": "°C", "x": 75.5, "y": 22 },
+    { "node": "Segments.Segment0.Motor.SpeedRpm", "caption": "Speed", "unit": "rpm", "x": 90, "y": 22, "format": "F0" },
+    { "node": "Segments.Segment0.Motor.PhaseCurrent", "caption": "Current", "unit": "A", "x": 90, "y": 57 },
+    { "node": "Segments.Segment0.Vfd.BrakeChopperActive", "caption": "Brake chopper", "unit": "", "x": 53.5, "y": 88 },
+    { "node": "Segments.Segment0.Vfd.BrakingPowerW", "caption": "Braking power", "unit": "W", "x": 53.5, "y": 95, "format": "F0" },
+    { "node": "Segments.Segment0.Vfd.FaultRelay", "caption": "Fault relay", "unit": "", "x": 11.5, "y": 93 },
+    { "node": "Segments.Segment0.Vfd.RunningRelay", "caption": "Running relay", "unit": "", "x": 24, "y": 93 },
+    { "node": "Segments.Segment0.Vfd.AnalogOutFrequency", "caption": "AFM output", "unit": "V", "x": 37, "y": 93 },
+    { "node": "Machine.ActiveTrip", "caption": "Active trip", "unit": "", "x": 75.5, "y": 93 }
+  ],
+  "commands": [
+    { "caption": "Stop", "method": "Stop", "x": 64, "y": 15 },
+    { "caption": "Start", "method": "Start", "x": 72, "y": 15 }
+  ]
+}
