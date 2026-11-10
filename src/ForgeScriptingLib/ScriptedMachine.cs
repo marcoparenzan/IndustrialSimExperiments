@@ -145,7 +145,7 @@ public sealed class ScriptedMachine : ICommandableMachine, IDisposable
         string[] parts = source.Split('.', StringSplitOptions.RemoveEmptyEntries);
         int start = parts.Length > 0 && parts[0] == "state" ? 1 : 0;
         IScriptValue target = state;
-        for (int index = start; index < parts.Length - 1; index++) target = target.GetMember(parts[index]);
+        for (int index = start; index < parts.Length - 1; index++) target = ReadPathPart(target, parts[index]);
         target.SetMember(parts[^1], engine.FromClr(value));
     }
 
@@ -154,8 +154,20 @@ public sealed class ScriptedMachine : ICommandableMachine, IDisposable
         string[] parts = source.Split('.', StringSplitOptions.RemoveEmptyEntries);
         int start = parts.Length > 0 && parts[0] == "state" ? 1 : 0;
         IScriptValue value = state;
-        for (int index = start; index < parts.Length; index++) value = value.GetMember(parts[index]);
+        for (int index = start; index < parts.Length; index++) value = ReadPathPart(value, parts[index]);
         return value.ToClr();
+    }
+
+    private static IScriptValue ReadPathPart(IScriptValue value, string part)
+    {
+        int brace = part.IndexOf('{');
+        if (brace < 0) return value.GetMember(part);
+        if (!part.EndsWith('}') || !int.TryParse(part.AsSpan(brace + 1, part.Length - brace - 2), out int oneBased))
+            throw new InvalidOperationException($"Invalid indexed source path part '{part}'.");
+        IScriptValue collection = value.GetMember(part[..brace]);
+        if (oneBased <= 0 || oneBased > collection.Elements.Count)
+            throw new IndexOutOfRangeException($"Source path index {oneBased} is outside '{part[..brace]}'.");
+        return collection.Elements[oneBased - 1];
     }
 
     private static string[] EnumerateScripts(string root, string machineFolder)
