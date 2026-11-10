@@ -20,9 +20,11 @@
     <Project Path="OpcUaServerLib/OpcUaServerLib.csproj" />
   </Folder>
   <Folder Name="/Applications/">
+    <Project Path="ForgeApp/ForgeApp.csproj" />
     <Project Path="ForgeSimApp/ForgeSimApp.csproj" />
   </Folder>
   <Folder Name="/Tests/">
+    <Project Path="ForgeAppTests/ForgeAppTests.csproj" />
     <Project Path="ForgeDataGatewayTests/ForgeDataGatewayTests.csproj" />
     <Project Path="ForgeProtocolTests/ForgeProtocolTests.csproj" />
     <Project Path="IndustrialSim.Tests/IndustrialSim.Tests/IndustrialSim.Tests.csproj" />

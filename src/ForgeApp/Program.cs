@@ -1,0 +1,39 @@
+using ForgeApp.Components;
+using ForgeApp.Services;
+using ForgeScreensLib;
+using ForgeSimApp.Cli;
+using Spectre.Console.Cli;
+
+if (args.FirstOrDefault() == "sim")
+    return await new CommandApp<SimulationCommand>().RunAsync(args.Skip(1).ToArray());
+if (args.FirstOrDefault() == "course")
+{
+    var entry = typeof(UaCourse.Lessons).Assembly.EntryPoint!;
+    var result = entry.Invoke(null, [args.Skip(1).ToArray()]);
+    if (result is Task task) await task;
+    return Environment.ExitCode;
+}
+if (args.FirstOrDefault() == "gateway")
+{
+    Console.WriteLine("Gateway integration is scheduled in S8; use ForgeDataGatewayCli for now.");
+    return 0;
+}
+if (args.FirstOrDefault() is "--help" or "help")
+{
+    Console.WriteLine("forge studio [--urls http://localhost:5090] | sim [options] | course <server|client LAB|verify> | gateway (stub)");
+    return 0;
+}
+var webArgs = args.FirstOrDefault() == "studio" ? args.Skip(1).ToArray() : args;
+var builder = WebApplication.CreateBuilder(webArgs);
+if (builder.Configuration["urls"] is null) builder.WebHost.UseUrls("http://localhost:5090");
+builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+builder.Services.AddSingleton<StudioRuntime>();
+builder.Services.AddSingleton<ISignalSource>(sp => sp.GetRequiredService<StudioRuntime>());
+builder.Services.AddSingleton<SignalSources>();
+var app = builder.Build();
+app.UseAntiforgery();
+app.MapStaticAssets();
+app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
+Console.WriteLine($"Ops:Root = {app.Services.GetRequiredService<StudioRuntime>().OpsRoot}");
+await app.RunAsync();
+return 0;

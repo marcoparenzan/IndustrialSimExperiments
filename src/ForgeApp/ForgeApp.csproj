@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+<PropertyGroup><TargetFramework>net11.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><AssemblyName>forge</AssemblyName></PropertyGroup>
+<ItemGroup><ProjectReference Include="../ForgeSimApp/ForgeSimApp.csproj"/><ProjectReference Include="../ForgeScreensLib/ForgeScreensLib.csproj"/><ProjectReference Include="../ForgeDataGatewayCore/ForgeDataGatewayCore.csproj"/><ProjectReference Include="../OpcUaCourse/UaCourse/UaCourse.csproj"/></ItemGroup>
+</Project>
