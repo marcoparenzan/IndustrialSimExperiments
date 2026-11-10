@@ -50,12 +50,18 @@ public sealed class MatSharpEngine : IScriptEngine
             functionSources[name] = path;
     }
 
-    public IScriptValue Call(string functionName, IReadOnlyList<object?> arguments)
+    public IScriptValue Call(string functionName, IReadOnlyList<object?> arguments) =>
+        CallMany(functionName, arguments, 1)[0];
+
+    public IReadOnlyList<IScriptValue> CallMany(
+        string functionName,
+        IReadOnlyList<object?> arguments,
+        int outputCount)
     {
         try
         {
-            MValue[] result = engine.Interp.CallNamed(functionName, ConvertArguments(arguments), 1);
-            return new MatSharpValue(result[0]);
+            MValue[] result = engine.Interp.CallNamed(functionName, ConvertArguments(arguments), outputCount);
+            return result.Select(value => (IScriptValue)new MatSharpValue(value)).ToArray();
         }
         catch (MatException exception)
         {
@@ -64,15 +70,21 @@ public sealed class MatSharpEngine : IScriptEngine
         }
     }
 
-    public IScriptValue Call(IScriptValue function, IReadOnlyList<object?> arguments)
+    public IScriptValue Call(IScriptValue function, IReadOnlyList<object?> arguments) =>
+        CallMany(function, arguments, 1)[0];
+
+    public IReadOnlyList<IScriptValue> CallMany(
+        IScriptValue function,
+        IReadOnlyList<object?> arguments,
+        int outputCount)
     {
         MValue native = MatSharpValue.Native(function);
         if (native is not MFunc handle)
             throw new ArgumentException("The script value is not a function handle.", nameof(function));
         try
         {
-            MValue[] result = engine.Interp.Call(handle, ConvertArguments(arguments), 1);
-            return new MatSharpValue(result[0]);
+            MValue[] result = engine.Interp.Call(handle, ConvertArguments(arguments), outputCount);
+            return result.Select(value => (IScriptValue)new MatSharpValue(value)).ToArray();
         }
         catch (MatException exception)
         {

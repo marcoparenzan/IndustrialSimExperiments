@@ -15,6 +15,8 @@ public interface IScriptEngine : IDisposable
     void LoadFiles(IEnumerable<string> paths);
     IScriptValue Call(string functionName, IReadOnlyList<object?> arguments);
     IScriptValue Call(IScriptValue function, IReadOnlyList<object?> arguments);
+    IReadOnlyList<IScriptValue> CallMany(string functionName, IReadOnlyList<object?> arguments, int outputCount);
+    IReadOnlyList<IScriptValue> CallMany(IScriptValue function, IReadOnlyList<object?> arguments, int outputCount);
     IScriptValue FromClr(object? value);
 }
 

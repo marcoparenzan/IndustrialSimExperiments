@@ -99,7 +99,7 @@ public sealed class ScriptedMachine : ICommandableMachine, IDisposable
             Action<object?>? writer = access.Equals("readwrite", StringComparison.OrdinalIgnoreCase)
                 ? value => pendingMutations.Enqueue(() => ApplyWrite(path, source, value))
                 : null;
-            return new SimulationTag(path, type, () => ReadSource(source), writer!)
+            return new SimulationTag(path, type, () => ReadTagValue(source, type), writer!)
             {
                 Unit = OptionalString(descriptor, "unit"),
                 Minimum = OptionalDouble(descriptor, "min"),
@@ -158,6 +158,18 @@ public sealed class ScriptedMachine : ICommandableMachine, IDisposable
         return value.ToClr();
     }
 
+    private object? ReadTagValue(string source, Type dataType)
+    {
+        object? value = ReadSource(source);
+        if (dataType != typeof(double[])) return value;
+        return value switch
+        {
+            double[] array => array,
+            double scalar => new[] { scalar },
+            _ => throw new InvalidOperationException($"Source '{source}' is not a numeric array."),
+        };
+    }
+
     private static IScriptValue ReadPathPart(IScriptValue value, string part)
     {
         int brace = part.IndexOf('{');
@@ -184,6 +196,7 @@ public sealed class ScriptedMachine : ICommandableMachine, IDisposable
     private static Type DataType(string name) => name.ToLowerInvariant() switch
     {
         "double" => typeof(double),
+        "double[]" => typeof(double[]),
         "logical" => typeof(bool),
         "char" => typeof(string),
         _ => throw new InvalidOperationException($"Unsupported script data type '{name}'."),

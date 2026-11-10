@@ -31,3 +31,7 @@ The machine factory returns the same descriptive fields plus `step` and, when it
 Tag sources are dotted paths rooted at `state`. A machine prefixes component paths explicitly, for example `Segments.Segment0.Vfd.OutputFrequency`. Cell indices in a source use MATLAB's one-based form, such as `state.segments{1}.vfd.outputs.outputFrequencyHz`.
 
 The scripts execute with the privileges of the hosting process. The sandbox and remote-editing policy are tracked separately in the Forge roadmap.
+
+## Verification assets
+
+`ops/tests/golden` contains small traces recorded from the C# conveyor oracle. The golden tests load only the scripted machine, so the traces continue to guard the physics after the C# device libraries are retired. `ForgeScriptingTools` can regenerate traces, print per-tag parity differences, and benchmark the final readable scripts; regeneration is an explicit maintenance action, not part of a normal test run.

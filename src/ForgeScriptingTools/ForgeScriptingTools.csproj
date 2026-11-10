@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="MatSharp.Interpreter" Version="0.1.1-net11-preview.3" />
-    <ProjectReference Include="../../src/ConveyorSimLib/ConveyorSimLib.csproj" />
+    <ProjectReference Include="../ForgeScriptingLib/ForgeScriptingLib.csproj" />
+    <ProjectReference Include="../ConveyorSimLib/ConveyorSimLib.csproj" />
   </ItemGroup>
 </Project>
