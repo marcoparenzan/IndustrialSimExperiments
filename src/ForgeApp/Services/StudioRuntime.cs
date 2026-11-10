@@ -1,3 +1,4 @@
+using System.Reflection;
 using ForgeHostLib;
 using ForgeScreensLib;
 using ForgeScriptingLib;
@@ -31,10 +32,16 @@ public sealed class StudioRuntime : ISignalSource, IAsyncDisposable
     public static string ResolveRoot(string? configured)
     {
         if (!string.IsNullOrWhiteSpace(configured)) return Path.GetFullPath(configured);
-        for (var dir = new DirectoryInfo(Environment.CurrentDirectory); dir is not null; dir = dir.Parent)
-            if (Directory.Exists(Path.Combine(dir.FullName, "ops")) && File.Exists(Path.Combine(dir.FullName, "src", "ForgeIndustrial.slnx")))
-                return Path.Combine(dir.FullName, "ops");
-        throw new DirectoryNotFoundException("Set Ops:Root to the script directory.");
+        foreach (var start in new[] { Environment.CurrentDirectory, AppContext.BaseDirectory })
+            for (var dir = new DirectoryInfo(start); dir is not null; dir = dir.Parent)
+                if (Directory.Exists(Path.Combine(dir.FullName, "ops", "machines", "conveyor", "hmi")))
+                    return Path.Combine(dir.FullName, "ops");
+        // Development outputs are external to the repository, not descendants of ops/.
+        var developmentRoot = typeof(StudioRuntime).Assembly.GetCustomAttributes<System.Reflection.AssemblyMetadataAttribute>()
+            .FirstOrDefault(a => a.Key == "DevelopmentOpsRoot")?.Value;
+        if (developmentRoot is not null && Directory.Exists(Path.Combine(developmentRoot, "machines")))
+            return developmentRoot;
+        throw new DirectoryNotFoundException("Cannot find ops/. Start near ops/ or specify --Ops:Root=<script directory>.");
     }
     private SimulationHost Create(string machine)
     {

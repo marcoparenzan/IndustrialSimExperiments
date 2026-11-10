@@ -24,7 +24,7 @@ else {<p>No screen '@Screen' for selected machine.</p>@foreach(var machine in Ru
     protected override void OnParametersSet()=>Load();
     void Load()=>definition=ScreenCatalog.ForMachine(Runtime.OpsRoot,Runtime.Host.SelectedMachine.ToLowerInvariant()).Screens.FirstOrDefault(s=>s.Id==Screen);
     protected override void OnInitialized()=>timer=new(_=>{_=InvokeAsync(()=>{Load();StateHasChanged();});},null,500,500);
-    string Input(string key)=>inputs.GetValueOrDefault(key,"");
+    string Input(string key)=>inputs.GetValueOrDefault(key, key == "SetTargetFrequency/hertz" ? "30" : "");
     async Task Switch(string machine){await Runtime.Host.StopAsync();await Runtime.ApplyAsync(machine);await Runtime.Host.StartAsync();Load();}
     Task Hotspot(ScreenCommand command)=>Send(command.Method,new Dictionary<string,object?>());
     async Task Execute(MachineCommand command){try{var arguments=command.Parameters.ToDictionary(p=>p.Name,p=>(object?)Convert.ChangeType(Input(command.Name+"/"+p.Name),p.DataType,CultureInfo.InvariantCulture));await Send(command.Name,arguments);}catch(Exception ex){message=ex.Message;}}

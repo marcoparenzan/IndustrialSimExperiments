@@ -560,6 +560,9 @@
   .text-slate-600 {
     color: var(--color-slate-600);
   }
+  .text-slate-950 {
+    color: var(--color-slate-950);
+  }
   .text-white {
     color: var(--color-white);
   }

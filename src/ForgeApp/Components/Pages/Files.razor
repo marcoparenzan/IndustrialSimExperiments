@@ -22,7 +22,7 @@ else
             <p class="mb-3 text-sm text-slate-400">The current loader uses every component folder.</p>
             @foreach (var file in files)
             {
-                <button class="mb-2 block w-full break-all rounded p-2 text-left hover:bg-slate-700 @(selected == file.Path ? "bg-slate-700" : "bg-slate-800")" disabled="@(busy || editor is null || dirty)" @onclick="() => Open(file.Path)">@file.Path <span class="text-xs text-slate-400">(@file.Size B)</span></button>
+                <button class="mb-2 block w-full break-all rounded p-2 text-left hover:bg-slate-700 @(selected == file.Path ? "bg-slate-700" : "bg-slate-800")" disabled="@(busy || editor is null || dirty)" @onclick="() => Open(file.Path)">@file.Path <span class="text-xs text-slate-950">(@file.Size B)</span></button>
             }
         </aside>
         <section class="min-w-0 rounded border border-slate-700 p-3">

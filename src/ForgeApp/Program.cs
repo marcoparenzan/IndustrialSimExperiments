@@ -44,6 +44,11 @@ app.MapGet("/hmi-assets/{machine}/{file}", (string machine, string file, StudioR
     var path = Path.Combine(runtime.OpsRoot, "machines", machine.ToLowerInvariant(), "hmi", file);
     return File.Exists(path) ? Results.File(path, "image/svg+xml") : Results.NotFound();
 });
+app.MapGet("/hmi", (StudioRuntime runtime) =>
+{
+    var first = ScreenCatalog.ForMachine(runtime.OpsRoot, runtime.Host.SelectedMachine.ToLowerInvariant()).Screens.FirstOrDefault();
+    return Results.Redirect(first is null ? "/" : $"/hmi/{Uri.EscapeDataString(first.Id)}");
+});
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 Console.WriteLine($"Ops:Root = {app.Services.GetRequiredService<StudioRuntime>().OpsRoot}");
 await app.RunAsync();
