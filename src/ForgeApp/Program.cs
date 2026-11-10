@@ -30,6 +30,9 @@ if (builder.Configuration["urls"] is null) builder.WebHost.UseUrls("http://local
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddSingleton<StudioRuntime>();
 builder.Services.AddScoped<QueryService>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<StudioFileService>();
+builder.Services.AddServerSideBlazor().AddHubOptions(options => options.MaximumReceiveMessageSize = 2 * 1024 * 1024);
 builder.Services.AddSingleton<ISignalSource>(sp => sp.GetRequiredService<StudioRuntime>());
 builder.Services.AddSingleton<SignalSources>();
 var app = builder.Build();
