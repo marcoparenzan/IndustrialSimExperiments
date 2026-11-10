@@ -42,6 +42,7 @@ public sealed class SimulationHost : ICommandDispatcher, IAsyncDisposable
         SelectedMachine = registry.CanonicalName(selectedMachine);
     }
 
+    public IReadOnlyList<MachineCommand> Commands { get; private set; } = [];
     public IReadOnlyList<string> AvailableMachines => registry.AvailableMachines;
     public string SelectedMachine { get; private set; }
     public SimulationHostState State => state;
@@ -72,6 +73,7 @@ public sealed class SimulationHost : ICommandDispatcher, IAsyncDisposable
         {
             if (State != SimulationHostState.Stopped) throw new InvalidOperationException("The simulation host is not stopped.");
             machine ??= registry.Create(SelectedMachine);
+            Commands = machine is ICommandableMachine commandable ? commandable.Commands.ToArray() : [];
             LastError = null;
             foreach (IProtocolAdapter adapter in adapters)
                 if (adapter is ICommandAwareAdapter aware)

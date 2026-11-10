@@ -33,6 +33,12 @@ builder.Services.AddSingleton<SignalSources>();
 var app = builder.Build();
 app.UseAntiforgery();
 app.MapStaticAssets();
+app.MapGet("/hmi-assets/{machine}/{file}", (string machine, string file, StudioRuntime runtime) =>
+{
+    if (!runtime.Host.AvailableMachines.Any(name => name.Equals(machine, StringComparison.OrdinalIgnoreCase)) || Path.GetFileName(file) != file || !file.EndsWith(".svg", StringComparison.OrdinalIgnoreCase)) return Results.NotFound();
+    var path = Path.Combine(runtime.OpsRoot, "machines", machine.ToLowerInvariant(), "hmi", file);
+    return File.Exists(path) ? Results.File(path, "image/svg+xml") : Results.NotFound();
+});
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 Console.WriteLine($"Ops:Root = {app.Services.GetRequiredService<StudioRuntime>().OpsRoot}");
 await app.RunAsync();
