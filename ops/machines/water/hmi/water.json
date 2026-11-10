@@ -1,0 +1,33 @@
+{
+  "id": "water",
+  "title": "Water plant",
+  "description": "Course water demonstration traces; Start/Stop mirror the shared reactor latch, not individual pumps.",
+  "background": "water.svg",
+  "source": "local",
+  "labels": [
+    { "node": "WaterPlant.Influent", "caption": "Influent", "unit": "MGD", "x": 8, "y": 13 },
+    { "node": "WaterPlant.FilterLevel", "caption": "Filter level", "unit": "in", "x": 8, "y": 36 },
+    { "node": "WaterPlant.Well1", "caption": "LT20", "unit": "ft", "x": 26, "y": 46 },
+    { "node": "WaterPlant.Well2", "caption": "LT40", "unit": "ft", "x": 47, "y": 46 },
+    { "node": "WaterPlant.GST1", "caption": "LT601", "unit": "ft", "x": 66, "y": 46 },
+    { "node": "WaterPlant.GST2", "caption": "LT602", "unit": "ft", "x": 78, "y": 46 },
+    { "node": "WaterPlant.GST3", "caption": "LT603", "unit": "ft", "x": 90, "y": 46 },
+    { "node": "WaterPlant.Well4", "caption": "LT80", "unit": "ft", "x": 23, "y": 91 },
+    { "node": "WaterPlant.Pressure", "caption": "PT130", "unit": "PSI", "x": 72, "y": 70 },
+    { "node": "WaterPlant.LowPressure", "caption": "PT100", "unit": "PSI", "x": 48, "y": 91 },
+    { "node": "WaterPlant.Distribution", "caption": "Distribution", "unit": "GPM", "x": 87, "y": 64, "format": "F0" },
+    { "node": "WaterPlant.Totalizer", "caption": "Totalizer", "unit": "gal", "x": 87, "y": 94, "format": "F0" },
+    { "node": "WaterPlant.Filter1", "caption": "Filter 1", "unit": "GPM", "x": 24, "y": 5 },
+    { "node": "WaterPlant.Filter2", "caption": "Filter 2", "unit": "GPM", "x": 34, "y": 5 },
+    { "node": "WaterPlant.Filter3", "caption": "Filter 3", "unit": "GPM", "x": 44, "y": 5 },
+    { "node": "WaterPlant.Filter4", "caption": "Filter 4", "unit": "GPM", "x": 54, "y": 5 },
+    { "node": "WaterPlant.Filter5", "caption": "Filter 5", "unit": "GPM", "x": 64, "y": 5 },
+    { "node": "WaterPlant.Filter6", "caption": "Filter 6", "unit": "GPM", "x": 74, "y": 5 },
+    { "node": "WaterPlant.Filter7", "caption": "Filter 7", "unit": "GPM", "x": 84, "y": 5 },
+    { "node": "WaterPlant.Filter8", "caption": "Filter 8", "unit": "GPM", "x": 94, "y": 5 }
+  ],
+  "commands": [
+    { "caption": "Start process", "method": "Start", "x": 48, "y": 61 },
+    { "caption": "Stop", "method": "Stop", "x": 65, "y": 61 }
+  ]
+}

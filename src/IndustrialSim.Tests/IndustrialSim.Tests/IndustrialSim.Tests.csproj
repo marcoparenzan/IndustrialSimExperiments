@@ -22,5 +22,5 @@
     <ProjectReference Include="../../ConveyorSimLib/ConveyorSimLib.csproj" />
     <ProjectReference Include="../../ForgeSimApp/ForgeSimApp.csproj" />
   </ItemGroup>
-  <ItemGroup><Using Include="Xunit" /></ItemGroup>
+  <ItemGroup><Using Include="Xunit" /><Compile Include="../CourseMachineParityTests.cs" /></ItemGroup>
 </Project>

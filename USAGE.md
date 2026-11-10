@@ -54,3 +54,9 @@ Gateway pages are disabled outside loopback requests/listeners and show a privil
 ## Shared CSS build
 
 Keep the Tailwind standalone executable at `ops/tools/tailwindcss.exe` (untracked). `Directory.Build.targets` generates ignored `src/ForgeScreensLib/wwwroot/forge.css` before static-asset discovery, with Release minification. Builds therefore do not modify tracked CSS. No committed fallback CSS exists; if the binary is missing, supply it before running the UI.
+
+## Scripted Reactor and Water demos (S9a)
+
+In Machines select Reactor or Water, Apply, then Start. Open `/hmi/reactor` or `/hmi/water`; use Start in the HMI command panel to set the course-style run latch. Water measurements evolve every 500 ms, while its totalizer advances only with the latch ON. Reactor heats toward its setpoint when ON and cools toward 20 °C when OFF. ApplyRecipe accepts a target from 20 to 90 °C.
+
+Scripts/HMI definitions live under `ops/machines/reactor` and `ops/machines/water` and can be opened in Files. They reproduce course stepping, not a physically validated process plant. The standalone machines have independent run latches; S9b proposes a synchronized composite course plant and preservation of the course's structured recipe/events/wire contract. That proposal is not implemented yet; see [ARCHITECTURE.md](ARCHITECTURE.md).
