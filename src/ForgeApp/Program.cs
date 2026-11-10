@@ -1,3 +1,5 @@
+using ForgeGatewayLib.Services;
+using ForgeGatewayLib.Cli;
 using ForgeApp.Components;
 using ForgeApp.Services;
 using ForgeScreensLib;
@@ -15,8 +17,7 @@ if (args.FirstOrDefault() == "course")
 }
 if (args.FirstOrDefault() == "gateway")
 {
-    Console.WriteLine("Gateway integration is scheduled in S8; use ForgeDataGatewayCli for now.");
-    return 0;
+    return await GatewayCommandRunner.RunAsync(args.Skip(1).ToArray(), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Forge", "gateway-config.json"));
 }
 if (args.FirstOrDefault() is "--help" or "help")
 {
@@ -29,6 +30,8 @@ builder.WebHost.UseStaticWebAssets();
 if (builder.Configuration["urls"] is null) builder.WebHost.UseUrls("http://localhost:5090");
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddSingleton<StudioRuntime>();
+builder.Configuration["Gateway:ConfigPath"] ??= Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Forge", "gateway-config.json");
+builder.Services.AddForgeGateway(builder.Configuration);
 builder.Services.AddScoped<QueryService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<StudioFileService>();
@@ -49,7 +52,10 @@ app.MapGet("/hmi", (StudioRuntime runtime) =>
     var first = ScreenCatalog.ForMachine(runtime.OpsRoot, runtime.Host.SelectedMachine.ToLowerInvariant()).Screens.FirstOrDefault();
     return Results.Redirect(first is null ? "/" : $"/hmi/{Uri.EscapeDataString(first.Id)}");
 });
-app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
+app.MapRazorComponents<App>().AddAdditionalAssemblies(typeof(GatewayService).Assembly).AddInteractiveServerRenderMode();
+var gateway = app.Services.GetRequiredService<GatewayService>();
+gateway.StudioEndpointProvider = () => app.Services.GetRequiredService<StudioRuntime>().Endpoint;
+await gateway.InitializeAsync();
 Console.WriteLine($"Ops:Root = {app.Services.GetRequiredService<StudioRuntime>().OpsRoot}");
 await app.RunAsync();
 return 0;

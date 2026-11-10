@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ForgeDataGatewayCore\ForgeDataGatewayCore.csproj" />
+    <ProjectReference Include="..\ForgeGatewayLib\ForgeGatewayLib.csproj" />
   </ItemGroup>
 
 </Project>

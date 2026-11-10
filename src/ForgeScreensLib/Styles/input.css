@@ -3,3 +3,4 @@
 @import "./forge.css";
 @source "../../**/*.{razor,html,cs}";
 @source "../../ForgeApp/Components/**/*.razor";
+@source "../../ForgeGatewayLib/**/*.razor";

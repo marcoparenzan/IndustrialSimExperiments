@@ -1,5 +1,5 @@
 using ForgeDataGatewayApp.Components;
-using ForgeDataGatewayApp.Services;
+using ForgeGatewayLib.Services;
 using ForgeDataGatewayCore.Config;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,6 +11,7 @@ builder.Services.AddRazorComponents()
 string configPath = builder.Configuration["Gateway:ConfigPath"]
     ?? Path.Combine(builder.Environment.ContentRootPath, "gateway-config.json");
 builder.Services.AddSingleton<IGatewayConfigStore>(new JsonFileGatewayConfigStore(configPath));
+builder.Services.Configure<GatewayOptions>(builder.Configuration.GetSection("Gateway"));
 builder.Services.AddSingleton<GatewayService>();
 
 var app = builder.Build();
