@@ -8,14 +8,15 @@
 <PageTitle>HMI · Forge</PageTitle>
 <h1 class="mb-4 text-3xl font-bold">HMI · @Runtime.Host.SelectedMachine</h1>
 <p>State: @Runtime.Host.State · @Runtime.Host.Snapshot.SimulationTime.ToString("F2") s</p>
+<div class="workspace mx-auto max-w-[1250px]"><section class="canvas-panel">
 @if (definition is not null){<h2>@definition.Title</h2><Synoptic Screen="definition" Busy="busy" CommandRequested="Hotspot"/>}
 else {<p>No screen '@Screen' for selected machine.</p>@foreach(var machine in Runtime.Host.AvailableMachines){@if(ScreenCatalog.ForMachine(Runtime.OpsRoot,machine.ToLowerInvariant()).Screens.Any(s=>s.Id==Screen)){<button @onclick="()=>Switch(machine)">Switch to @machine</button>}}}
-<section class="mt-6 rounded border border-slate-700 bg-slate-900 p-4"><h2>Command panel</h2>
+</section><section class="control-panel"><h2>Command panel</h2>
 @if(!Runtime.Connected){<p>Start the machine from Machines to enable commands.</p>}
 @foreach(var command in Runtime.Host.Commands){<div class="my-4 border-b border-slate-700 pb-4"><h3>@command.Name</h3><p>@command.Description</p>
 @foreach(var parameter in command.Parameters){var key=command.Name+"/"+parameter.Name;<label>@parameter.Name (@parameter.DataType.Name) @parameter.Unit [@parameter.Minimum .. @parameter.Maximum]</label><input value="@Input(key)" @onchange="e=>inputs[key]=e.Value?.ToString()??string.Empty"/>}
 <button disabled="@(!Runtime.Connected || busy)" @onclick="()=>Execute(command)">@command.Name</button></div>}
-<p role="status">@message</p></section>
+<p role="status">@message</p></section></div>
 @code {
     [Parameter] public string Screen {get;set;}="vfd";
     ScreenDefinition? definition; bool busy;string message="";Timer? timer;

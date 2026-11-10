@@ -25,6 +25,7 @@ if (args.FirstOrDefault() is "--help" or "help")
 }
 var webArgs = args.FirstOrDefault() == "studio" ? args.Skip(1).ToArray() : args;
 var builder = WebApplication.CreateBuilder(webArgs);
+builder.WebHost.UseStaticWebAssets();
 if (builder.Configuration["urls"] is null) builder.WebHost.UseUrls("http://localhost:5090");
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddSingleton<StudioRuntime>();
