@@ -1,4 +1,5 @@
 @inherits LayoutComponentBase
+@inject GatewayAccess Access
 
 <section class="min-h-screen bg-slate-950 p-6 text-slate-100">
     <a href="/" class="mb-4 block text-sky-400">← Forge studio · Machines</a>
@@ -10,7 +11,10 @@
         <NavLink href="/gateway/settings" class="text-slate-300 hover:text-sky-400" ActiveClass="text-sky-400">Namespace &amp; MQTT</NavLink>
     </nav>
     <ErrorBoundary>
-        <ChildContent>@Body</ChildContent>
+        <ChildContent>
+            @if (Access.Allowed) { @Body }
+            else { <p role="alert" class="rounded border border-amber-600 bg-amber-950 p-4 text-amber-200">Gateway configuration and network browsing are disabled for non-loopback requests. Use a loopback listener. Gateway pages can open network connections with the privileges of this process.</p> }
+        </ChildContent>
         <ErrorContent Context="error"><p role="alert" class="rounded-md bg-red-950 p-4 text-red-300">Gateway operation failed: @error.Message. Navigate back to retry.</p></ErrorContent>
     </ErrorBoundary>
 </section>

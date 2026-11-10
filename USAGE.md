@@ -31,4 +31,26 @@ dotnet run --project src/ForgeApp -- gateway --config D:\state\gateway.json --mq
 
 The old CLI options remain: `-c`/`--config`, `--mqtt-host`, `--mqtt-port`, `-d`/`--duration`, `--dashboard`. Zero duration runs until Ctrl+C. Broker overrides are not persisted; dashboard rendering is suppressed for redirected/non-interactive output.
 
-The old `ForgeDataGatewayApp` and `ForgeDataGatewayCli` remain available until CP-G review authorizes their retirement. The old web app now uses the shared gateway service. The existing detailed gateway reference remains in `FORGE-DATA-GATEWAY.md`.
+## Migration from the retired gateway hosts
+
+| Old invocation/location | Unified replacement |
+|---|---|
+| `dotnet run --project src/ForgeDataGatewayCli -- <options>` | `dotnet run --project src/ForgeApp -- gateway <options>` (or `forge gateway <options>`) |
+| `dotnet run --project src/ForgeDataGatewayApp` / old port 5080 | `forge studio`, then `http://localhost:5090/gateway` |
+| old Sources/Tags/Browse/Namespace settings | `/gateway/sources`, `/gateway/tags`, `/gateway/browse`, `/gateway/settings` |
+
+All CLI switches listed above retain their meanings. **Your old configuration is not deleted or overwritten.** The new default is exactly `%LOCALAPPDATA%\Forge\gateway-config.json` (on this workstation `C:\Users\marco\AppData\Local\Forge\gateway-config.json`), used by both studio and headless gateway. Before first use, copy your existing JSON from beside the old executable to that location, or continue using it with `--config <old-path>` (headless) / `--Gateway:ConfigPath=<old-path>` (studio).
+
+One-line PowerShell migration, preserving the old file and refusing to overwrite an existing destination:
+
+```powershell
+$old='D:\path\to\old\gateway-config.json'; $new=Join-Path $env:LOCALAPPDATA 'Forge\gateway-config.json'; New-Item (Split-Path $new) -ItemType Directory -Force | Out-Null; if(Test-Path $new){throw 'Destination already exists; compare configs first'}; Copy-Item $old $new
+```
+
+The old app and CLI are retired after CP-G approval; the core engine and its tests remain. The detailed protocol reference is `FORGE-DATA-GATEWAY.md`.
+
+Gateway pages are disabled outside loopback requests/listeners and show a privilege/network warning rather than rendering network-client controls. Keep Studio's default loopback binding; do not expose it to untrusted networks.
+
+## Shared CSS build
+
+Keep the Tailwind standalone executable at `ops/tools/tailwindcss.exe` (untracked). `Directory.Build.targets` generates ignored `src/ForgeScreensLib/wwwroot/forge.css` before static-asset discovery, with Release minification. Builds therefore do not modify tracked CSS. No committed fallback CSS exists; if the binary is missing, supply it before running the UI.

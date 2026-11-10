@@ -22,7 +22,7 @@ The snapshot is shared among users: in the first version there is no isolation o
 
 ## Goals and lab
 
-Estimated time: 120 minutes. Follow [UaConnection.cs](../../../src/OpcUaCourse/UaCourse.Web/Services/UaConnection.cs), [ScreenCatalog.cs](../../../src/OpcUaCourse/UaCourse.Web/Modules/ScreenCatalog.cs) and [Dashboard.razor](../../../src/OpcUaCourse/UaCourse.Web/Components/Pages/Dashboard.razor). You must be able to add a synoptic without duplicating the protocol and to tell the lifecycle of the circuit from that of the UA session.
+Estimated time: 120 minutes. Follow [UaConnection.cs](../../../src/OpcUaCourse/UaCourse.Web/Services/UaConnection.cs), [ScreenCatalog.cs](../../../src/ForgeScreensLib/ScreenCatalog.cs) and [Dashboard.razor](../../../src/OpcUaCourse/UaCourse.Web/Components/Pages/Dashboard.razor). You must be able to add a synoptic without duplicating the protocol and to tell the lifecycle of the circuit from that of the UA session.
 
 ## The complete path of a label
 

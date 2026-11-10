@@ -24,7 +24,7 @@ A read can succeed with Uncertain or Bad quality; do not treat a successful tran
 
 Estimated time: 60–90 minutes. You need the basics of C#, but no OPC UA experience. At the end you must be able to tell apart the identity of a node, the type of its value, the quality of the data and an application operation.
 
-Open [PlantServer.cs](../../../src/OpcUaCourse/UaCourse/PlantServer.cs), [Program.cs](../../../src/OpcUaCourse/UaCourse/Program.cs) and [Synoptic.razor](../../../src/OpcUaCourse/UaCourse.Web/Components/Synoptic.razor). Start the server from the repository root first and then the client:
+Open [PlantServer.cs](../../../src/OpcUaCourse/UaCourse/PlantServer.cs), [Program.cs](../../../src/OpcUaCourse/UaCourse/Program.cs) and [Synoptic.razor](../../../src/ForgeScreensLib/Synoptic.razor). Start the server from the repository root first and then the client:
 
 ```powershell
 dotnet run --project src/OpcUaCourse/UaCourse -- server

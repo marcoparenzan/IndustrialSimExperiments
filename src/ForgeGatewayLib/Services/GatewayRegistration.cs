@@ -13,6 +13,8 @@ public static class GatewayRegistration
         var path = section["ConfigPath"];
         if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path))
             throw new InvalidOperationException("Set Gateway:ConfigPath to an absolute path outside the repository.");
+        services.AddHttpContextAccessor();
+        services.AddScoped<GatewayAccess>();
         services.Configure<GatewayOptions>(section);
         services.AddSingleton<IGatewayConfigStore>(new JsonFileGatewayConfigStore(path));
         services.AddSingleton<GatewayService>();

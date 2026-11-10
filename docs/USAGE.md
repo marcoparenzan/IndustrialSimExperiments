@@ -7,7 +7,7 @@ Requirements:
 - **.NET 11 SDK** (developed with `11.0.100-rc.3`). Every project targets `net11.0` only.
 - **A NuGet source with `MatSharp.Interpreter 0.1.1-net11-preview.3`.** The package is not on nuget.org: it comes from the local feed configured in [NuGet.config](../NuGet.config) (`D:\Dev\NuGetLocalFeed`). Without it, `ForgeScriptingLib` does not restore.
 - Windows (the commands below were run on Windows 11; nothing in the code is Windows-only, but nothing else was tried).
-- Optional: the Tailwind standalone CLI used by the shared Forge theme. The single expected location is `src/ForgeDataGatewayApp/tools/tailwindcss.exe`; the reusable target is `Directory.Build.targets`. Without it the build succeeds with a warning and keeps the last committed CSS asset.
+- Optional: the Tailwind standalone CLI used by the shared Forge theme. The single expected location is `ops/tools/tailwindcss.exe`; the reusable target is `Directory.Build.targets`. Without it the build succeeds with a warning and does not generate CSS; supply the executable before running the UI.
 
 Build and test:
 
@@ -27,7 +27,7 @@ dotnet test src/ForgeIndustrial.slnx
 | 1883 | ForgeSimApp | Embedded MQTT broker, topics `ForgeSim/<machine>/...` |
 | 4841 | OPC UA course server | `opc.tcp://localhost:4841/UaCourse` (SignAndEncrypt) |
 | 5080 | OPC UA course web app | Blazor Server, started with `--urls http://localhost:5080` |
-| 5289 (http), 7064 (https) | ForgeDataGatewayApp | Gateway configuration UI (from its launch profile) |
+| 5090 | ForgeApp | Studio, including /gateway |
 
 The course server deliberately uses 4841 so that it can run next to ForgeSimApp.
 
@@ -53,8 +53,8 @@ The runtime treats **Stop** as pause: a later **Start** resumes the same machine
 ### The data gateway
 
 ```powershell
-dotnet run --project src/ForgeDataGatewayApp                  # configuration UI
-dotnet run --project src/ForgeDataGatewayCli -- --help        # headless
+dotnet run --project src/ForgeApp -- studio                 # /gateway configuration UI
+dotnet run --project src/ForgeApp -- gateway --help          # headless
 ```
 
 Point it at ForgeSimApp's OPC UA endpoint (above) to republish the tags to MQTT as a Unified Namespace. See [FORGE-DATA-GATEWAY.md](../FORGE-DATA-GATEWAY.md).
@@ -102,3 +102,6 @@ To read the same tags from a console client instead: `dotnet run --project src/O
 | VFD dashboard shows "ForgeSimApp unavailable" | Start ForgeSimApp with `--protocols OpcUa` first |
 | Course `BadCertificateUntrusted` | Processes started with different `UACOURSE_ARTIFACTS_ROOT` values |
 | Gateway UI unstyled | The Tailwind executable is missing (see FORGE-DATA-GATEWAY.md) |
+
+Gateway migration and old-to-new commands: [unified usage](../USAGE.md). Default state: `%LOCALAPPDATA%\Forge\gateway-config.json`; copy old config as documented before first use.
+
