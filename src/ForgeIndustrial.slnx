@@ -22,6 +22,7 @@
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="ForgeDataGatewayTests/ForgeDataGatewayTests.csproj" />
+    <Project Path="ForgeProtocolTests/ForgeProtocolTests.csproj" />
     <Project Path="IndustrialSim.Tests/IndustrialSim.Tests/IndustrialSim.Tests.csproj" />
   </Folder>
   <Folder Name="/Tools/">
