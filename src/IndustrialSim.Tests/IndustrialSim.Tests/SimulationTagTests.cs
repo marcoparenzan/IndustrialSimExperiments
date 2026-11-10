@@ -40,4 +40,39 @@ public sealed class SimulationTagTests
         Assert.Equal(typeof(double), tag.DataType);
         Assert.Equal(42.5, tag.Value);
     }
+
+    [Fact]
+    public void TagMetadata_IsOptionalAndWriteValidationUsesIt()
+    {
+        var tag = SimulationTag.Create("Machine.Target", () => 0.0, _ => { }) with
+        {
+            Unit = "Hz",
+            Minimum = 0,
+            Maximum = 50,
+            Description = "Requested output frequency",
+        };
+
+        Assert.Equal("Hz", tag.Unit);
+        Assert.Equal(0, tag.Minimum);
+        Assert.Equal(50, tag.Maximum);
+        Assert.Equal("Requested output frequency", tag.Description);
+        Assert.Equal(CommandStatus.Good, MachineCommandValidator.ValidateWrite(tag, 25).Status);
+        Assert.Equal(CommandStatus.BadOutOfRange, MachineCommandValidator.ValidateWrite(tag, 51).Status);
+    }
+
+    [Fact]
+    public void TryWrite_CoercesLosslesslyAndRejectsWrongTypesWithoutThrowing()
+    {
+        double written = 0;
+        var tag = SimulationTag.Create("Machine.Target", () => written, value => written = value);
+
+        MachineCommandResult widened = tag.TryWrite(25);
+        MachineCommandResult wrongType = tag.TryWrite("25");
+        MachineCommandResult nonFinite = tag.TryWrite(double.PositiveInfinity);
+
+        Assert.Equal(CommandStatus.Good, widened.Status);
+        Assert.Equal(25.0, written);
+        Assert.Equal(CommandStatus.BadInvalidArgument, wrongType.Status);
+        Assert.Equal(CommandStatus.BadInvalidArgument, nonFinite.Status);
+    }
 }

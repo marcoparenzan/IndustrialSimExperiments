@@ -74,6 +74,53 @@ public sealed class MachineCommandTests
         Assert.Equal(expected, Enum.GetValues<CommandStatus>());
     }
 
+    [Fact]
+    public void CommandDescriptorAndResult_DeclareAndValidateTypedOutputs()
+    {
+        var command = new MachineCommand(
+            "ApplyRecipe",
+            [new MachineCommandParameter("target", typeof(double))],
+            "Applies a target recipe.",
+            [new MachineCommandParameter("acceptedTarget", typeof(double))]);
+
+        Assert.Equal("Applies a target recipe.", command.Description);
+        Assert.Equal("acceptedTarget", Assert.Single(command.OutputParameters).Name);
+
+        Assert.Equal(CommandStatus.Good,
+            MachineCommandValidator.ValidateResult(command, new(CommandStatus.Good, Outputs: [25.0])).Status);
+        Assert.Equal(CommandStatus.BadInvalidArgument,
+            MachineCommandValidator.ValidateResult(command, new(CommandStatus.Good, Outputs: [])).Status);
+        Assert.Equal(CommandStatus.BadInvalidArgument,
+            MachineCommandValidator.ValidateResult(command, new(CommandStatus.Good, Outputs: [25])).Status);
+        Assert.Equal(CommandStatus.BadTimeout,
+            MachineCommandValidator.ValidateResult(command, new(CommandStatus.BadTimeout)).Status);
+    }
+
+    [Fact]
+    public void Validator_RejectsNonFiniteFloatingPointWithoutARange()
+    {
+        var doubleCommand = new MachineCommand("SetDouble", [new MachineCommandParameter("value", typeof(double))]);
+        var floatCommand = new MachineCommand("SetFloat", [new MachineCommandParameter("value", typeof(float))]);
+
+        Assert.Equal(CommandStatus.BadInvalidArgument,
+            MachineCommandValidator.Validate(doubleCommand, new Dictionary<string, object?> { ["value"] = double.NaN }).Status);
+        Assert.Equal(CommandStatus.BadInvalidArgument,
+            MachineCommandValidator.Validate(floatCommand, new Dictionary<string, object?> { ["value"] = float.NegativeInfinity }).Status);
+    }
+
+    [Fact]
+    public void Coerce_AllowsOnlyLosslessNumericWidening()
+    {
+        Assert.Equal(CommandStatus.Good, MachineCommandValidator.Coerce(typeof(double), 25, out object? widened).Status);
+        Assert.Equal(25.0, widened);
+        Assert.Equal(CommandStatus.Good, MachineCommandValidator.Coerce(typeof(long), 25, out object? integral).Status);
+        Assert.Equal(25L, integral);
+        Assert.Equal(CommandStatus.BadInvalidArgument,
+            MachineCommandValidator.Coerce(typeof(double), long.MaxValue, out _).Status);
+        Assert.Equal(CommandStatus.BadInvalidArgument,
+            MachineCommandValidator.Coerce(typeof(double), "25", out _).Status);
+    }
+
     private static MachineCommandResult Validate(Dictionary<string, object?> arguments) =>
         MachineCommandValidator.Validate(SetTarget, arguments);
 
