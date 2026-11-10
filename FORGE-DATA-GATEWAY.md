@@ -1,5 +1,7 @@
 # ForgeDataGateway
 
+> The gateway is now available in the unified Forge process: `forge studio` hosts `/gateway/*`, and `forge gateway` supports the headless options below. See [USAGE.md](USAGE.md) for unified commands and external state paths. `ForgeGatewayLib` owns the shared service and Razor pages. Legacy hosts remain until CP-G review; do not retire them before approval.
+
 An edge-collector: polls industrial protocols (OPC UA today; Modbus/S7 are documented extension points), buffers samples in memory, and republishes them to MQTT as a [Unified Namespace](https://www.hivemq.com/solutions/unified-namespace/) (UNS) — a retained, hierarchical MQTT topic tree that always reflects the current value of every tag. Core logic is protocol/UI-agnostic and shared by two hosts: a Blazor Server UI for configuring sources/tags interactively, and a Spectre.Console.Cli console app for running headless.
 
 Pairs naturally with this repo's simulator: point a source at [`ForgeSimApp`](README.md)'s OPC UA endpoint (`opc.tcp://localhost:4840/ForgeSim`) to try the whole pipeline end to end without any real hardware.
