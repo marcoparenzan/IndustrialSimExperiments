@@ -48,6 +48,8 @@ Machine and protocol options, configuration and the exposed tags are in the [REA
 
 Remote commands are **off by default**. `--Commands:Enabled=true` enables writable OPC UA tags/methods and MQTT `_cmd` topics for local demonstrations only. In this mode both servers bind to IPv4 loopback. OPC UA still uses SecurityMode None and the embedded MQTT broker has no authentication or topic authorization: any local MQTT client can publish command messages or publish on ordinary tag topics. Do not expose command mode to a LAN or the internet. MQTT command payloads are limited to 4,096 bytes.
 
+The runtime treats **Stop** as pause: a later **Start** resumes the same machine instance and simulation time. **Reload** is intentionally different: it stops, recreates the selected machine from its scripts and starts again from time zero.
+
 ### The data gateway
 
 ```powershell

@@ -44,6 +44,8 @@ Two OPC UA servers exist on purpose: ForgeSim's is *generic* (every tag becomes 
 - **Build output** is outside the repository (`Directory.Build.props`), and so is everything the course generates (certificates, keys, NodeSet2).
 - **Language.** Documents, comments, UI texts and commits are in English.
 
+`SimulationHost` owns the selected machine, protocol adapters, tick loop and immutable per-tick tag snapshot. Commands and tag writes enter a queue and execute on the tick thread before the next physics step. A command-handler exception completes only that operation with an error; a machine step failure or a scripted machine fault faults the host. `StopAsync` pauses the current machine, so `StartAsync` resumes the same instance and simulation time. `ReloadAsync` disposes that instance, recreates it from the registry and starts from time zero.
+
 ## VFD model
 
 Concepts, wiring, a model-coverage table and the planned gaps: [docs/vfd/VFD.md](vfd/VFD.md). Supply-side protection compared with what is simulated: [docs/vfd/SUPPLY-PROTECTION.md](vfd/SUPPLY-PROTECTION.md). Reference infographics (third-party, kept local): [docs/images/vfd/SOURCES.md](images/vfd/SOURCES.md).

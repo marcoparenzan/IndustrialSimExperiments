@@ -69,6 +69,74 @@ public sealed class SimulationHostTests
             (await host.DispatchAsync("Set", new Dictionary<string, object?>())).Status);
     }
 
+    [Fact]
+    public async Task ThrowingCommandReturnsAnErrorAndDoesNotFaultTheHost()
+    {
+        var registry = new MachineRegistry(
+            ConveyorScriptContractTests.OpsRoot(),
+            [new MachineRegistration("Fake", () => new FakeMachine())],
+            _ => new FakeMachine());
+        await using var host = new SimulationHost(registry, [], [], "Fake", 0.005, 10);
+        await host.StartAsync();
+
+        MachineCommandResult result = await host.DispatchAsync("Throw", new Dictionary<string, object?>())
+            .WaitAsync(TimeSpan.FromSeconds(1));
+
+        Assert.Equal(CommandStatus.BadInvalidState, result.Status);
+        Assert.Contains("planned command failure", result.Message);
+        Assert.Equal(SimulationHostState.Running, host.State);
+        await WaitUntilAsync(() => host.Snapshot.SimulationTime > 0);
+        await host.StopAsync();
+    }
+
+    [Fact]
+    public async Task StopThenStartResumesTheSameMachineWhileReloadCreatesANewOne()
+    {
+        int created = 0;
+        var registry = new MachineRegistry(
+            ConveyorScriptContractTests.OpsRoot(),
+            [new MachineRegistration("Fake", () => { created++; return new FakeMachine(); })],
+            _ => new FakeMachine());
+        await using var host = new SimulationHost(registry, [], [], "Fake", 0.005, 10);
+        await host.StartAsync();
+        await WaitUntilAsync(() => host.Snapshot.SimulationTime > 0.02);
+        await host.StopAsync();
+        double pausedAt = host.Snapshot.SimulationTime;
+
+        await host.StartAsync();
+        await WaitUntilAsync(() => host.Snapshot.SimulationTime > pausedAt);
+        Assert.Equal(1, created);
+        Assert.True(host.Snapshot.SimulationTime > pausedAt);
+
+        await host.ReloadAsync();
+        await WaitUntilAsync(() => host.Snapshot.SimulationTime > 0);
+        Assert.Equal(2, created);
+        Assert.True(host.Snapshot.SimulationTime < pausedAt);
+        await host.StopAsync();
+    }
+
+    [Fact]
+    public async Task CommandsRacingStopAlwaysComplete()
+    {
+        var registry = new MachineRegistry(
+            ConveyorScriptContractTests.OpsRoot(),
+            [new MachineRegistration("Fake", () => new FakeMachine())],
+            _ => new FakeMachine());
+        await using var host = new SimulationHost(registry, [], [], "Fake", 0.005, 10);
+        await host.StartAsync();
+        Task<MachineCommandResult>[] commands = Enumerable.Range(0, 500)
+            .Select(index => host.DispatchAsync("Set", new Dictionary<string, object?> { ["value"] = (double)index }))
+            .ToArray();
+
+        await host.StopAsync();
+        MachineCommandResult[] results = await Task.WhenAll(commands).WaitAsync(TimeSpan.FromSeconds(1));
+
+        Assert.All(results, result => Assert.True(
+            result.Status is CommandStatus.Good or CommandStatus.BadInvalidState,
+            $"Unexpected status {result.Status}."));
+        Assert.Equal(SimulationHostState.Stopped, host.State);
+    }
+
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
         for (int attempt = 0; attempt < 100 && !condition(); attempt++) await Task.Delay(10);
@@ -87,7 +155,11 @@ public sealed class SimulationHostTests
         public string Name => "Fake";
         public double SimulationTime { get; private set; }
         public IReadOnlyCollection<SimulationTag> Tags => [SimulationTag.Create("Value", () => value, next => value = next)];
-        public IReadOnlyCollection<MachineCommand> Commands => [new("Set", [new("value", typeof(double))])];
+        public IReadOnlyCollection<MachineCommand> Commands =>
+        [
+            new("Set", [new("value", typeof(double))]),
+            new("Throw", []),
+        ];
         public void Step(double deltaTimeSeconds)
         {
             if (fail) throw new InvalidOperationException("planned failure");
@@ -97,6 +169,7 @@ public sealed class SimulationHostTests
         }
         public MachineCommandResult ExecuteCommand(string name, IReadOnlyDictionary<string, object?> arguments)
         {
+            if (name == "Throw") throw new InvalidOperationException("planned command failure");
             CommandThread = Environment.CurrentManagedThreadId; Log.Add("command"); value = (double)arguments["value"]!;
             return new(CommandStatus.Good);
         }

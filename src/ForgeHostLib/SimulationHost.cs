@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using ForgeScriptingLib;
 using IndustrialSimLib;
 
@@ -13,7 +12,8 @@ public sealed class SimulationHost : ICommandDispatcher, IAsyncDisposable
     private readonly HashSet<string> commandProtocols;
     private readonly double stepSeconds;
     private readonly double speedFactor;
-    private readonly ConcurrentQueue<PendingOperation> pending = new();
+    private readonly Queue<PendingOperation> pending = new();
+    private readonly object pendingGate = new();
     private readonly SemaphoreSlim lifecycle = new(1, 1);
     private CancellationTokenSource? runCancellation;
     private Task? loop;
@@ -78,7 +78,7 @@ public sealed class SimulationHost : ICommandDispatcher, IAsyncDisposable
                     aware.UseDispatcher(this, commandProtocols.Contains(adapter.Name));
             foreach (IProtocolAdapter adapter in adapters) await adapter.StartAsync(machine, cancellationToken);
             Volatile.Write(ref snapshot, TagSnapshot.Capture(machine));
-            state = SimulationHostState.Running;
+            lock (pendingGate) state = SimulationHostState.Running;
             runCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             loop = RunAsync(runCancellation.Token);
             OnChanged();
@@ -98,7 +98,7 @@ public sealed class SimulationHost : ICommandDispatcher, IAsyncDisposable
         }
         finally { lifecycle.Release(); }
         if (completion is not null) await completion;
-        state = SimulationHostState.Stopped;
+        lock (pendingGate) state = SimulationHostState.Stopped;
         OnChanged();
     }
 
@@ -128,12 +128,16 @@ public sealed class SimulationHost : ICommandDispatcher, IAsyncDisposable
         Func<IMachineModule, MachineCommandResult> action,
         CancellationToken cancellationToken)
     {
-        if (State != SimulationHostState.Running)
-            return Task.FromResult(new MachineCommandResult(CommandStatus.BadInvalidState, "The simulation host is not running."));
-        var completion = new TaskCompletionSource<MachineCommandResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-        pending.Enqueue(new(action, completion));
-        cancellationToken.Register(() => completion.TrySetCanceled(cancellationToken));
-        return completion.Task;
+        lock (pendingGate)
+        {
+            if (State != SimulationHostState.Running)
+                return Task.FromResult(new MachineCommandResult(CommandStatus.BadInvalidState, "The simulation host is not running."));
+            var operation = new PendingOperation(action);
+            operation.Registration = cancellationToken.Register(
+                () => operation.Completion.TrySetCanceled(cancellationToken));
+            pending.Enqueue(operation);
+            return operation.Completion.Task;
+        }
     }
 
     private async Task RunAsync(CancellationToken cancellationToken)
@@ -144,8 +148,21 @@ public sealed class SimulationHost : ICommandDispatcher, IAsyncDisposable
         {
             while (await timer.WaitForNextTickAsync(cancellationToken))
             {
-                while (pending.TryDequeue(out PendingOperation? operation))
-                    operation.Completion.TrySetResult(operation.Action(machine!));
+                while (Dequeue() is { } operation)
+                {
+                    try
+                    {
+                        if (!operation.Completion.Task.IsCompleted)
+                            operation.Completion.TrySetResult(operation.Action(machine!));
+                    }
+                    catch (Exception exception)
+                    {
+                        operation.Completion.TrySetResult(new(
+                            CommandStatus.BadInvalidState,
+                            $"Command operation failed: {exception.Message}"));
+                    }
+                    finally { operation.Dispose(); }
+                }
                 machine!.Step(stepSeconds);
                 if (machine is ScriptedMachine { Status: ScriptedMachineStatus.Faulted } scripted)
                     throw new InvalidOperationException(scripted.Error ?? "The scripted machine faulted.");
@@ -158,16 +175,33 @@ public sealed class SimulationHost : ICommandDispatcher, IAsyncDisposable
         catch (Exception exception)
         {
             LastError = exception.Message;
-            state = SimulationHostState.Faulted;
+            lock (pendingGate) state = SimulationHostState.Faulted;
             OnChanged();
         }
         finally
         {
             foreach (IProtocolAdapter adapter in adapters.Reverse())
                 await adapter.StopAsync(CancellationToken.None);
-            while (pending.TryDequeue(out PendingOperation? operation))
+            PendingOperation[] abandoned;
+            lock (pendingGate)
+            {
+                abandoned = pending.ToArray();
+                pending.Clear();
+                if (State != SimulationHostState.Faulted) state = SimulationHostState.Stopped;
+            }
+            foreach (PendingOperation operation in abandoned)
+            {
                 operation.Completion.TrySetResult(new(CommandStatus.BadInvalidState, "The simulation host stopped."));
-            if (State != SimulationHostState.Faulted) state = SimulationHostState.Stopped;
+                operation.Dispose();
+            }
+        }
+    }
+
+    private PendingOperation? Dequeue()
+    {
+        lock (pendingGate)
+        {
+            return pending.Count == 0 ? null : pending.Dequeue();
         }
     }
 
@@ -188,7 +222,12 @@ public sealed class SimulationHost : ICommandDispatcher, IAsyncDisposable
         lifecycle.Dispose();
     }
 
-    private sealed record PendingOperation(
-        Func<IMachineModule, MachineCommandResult> Action,
-        TaskCompletionSource<MachineCommandResult> Completion);
+    private sealed class PendingOperation(Func<IMachineModule, MachineCommandResult> action) : IDisposable
+    {
+        public Func<IMachineModule, MachineCommandResult> Action { get; } = action;
+        public TaskCompletionSource<MachineCommandResult> Completion { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public CancellationTokenRegistration Registration { get; set; }
+        public void Dispose() => Registration.Dispose();
+    }
 }
