@@ -7,7 +7,7 @@ Requirements:
 - **.NET 11 SDK** (developed with `11.0.100-rc.3`). Every project targets `net11.0` only.
 - **A NuGet source with `MatSharp.Interpreter 0.1.1-net11-preview.3`.** The package is not on nuget.org: it comes from the local feed configured in [NuGet.config](../NuGet.config) (`D:\Dev\NuGetLocalFeed`). Without it, `ForgeScriptingLib` does not restore.
 - Windows (the commands below were run on Windows 11; nothing in the code is Windows-only, but nothing else was tried).
-- Optional: the Tailwind standalone CLI for the Gateway UI styling, see [FORGE-DATA-GATEWAY.md](../FORGE-DATA-GATEWAY.md). Without it the build works and the Gateway UI renders unstyled.
+- Optional: the Tailwind standalone CLI used by the shared Forge theme. The single expected location is `src/ForgeDataGatewayApp/tools/tailwindcss.exe`; the reusable target is `Directory.Build.targets`. Without it the build succeeds with a warning and keeps the last committed CSS asset.
 
 Build and test:
 

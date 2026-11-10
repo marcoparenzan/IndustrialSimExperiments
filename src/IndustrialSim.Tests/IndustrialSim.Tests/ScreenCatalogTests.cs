@@ -8,6 +8,17 @@ namespace IndustrialSim.Tests;
 public sealed class ScreenCatalogTests
 {
     [Fact]
+    public void SharedTailwindAssetContainsTheForgeTheme()
+    {
+        string repository = Directory.GetParent(ConveyorScriptContractTests.OpsRoot())!.FullName;
+        string css = File.ReadAllText(Path.Combine(repository, "src", "ForgeScreensLib", "wwwroot", "forge.css"));
+
+        Assert.Contains("tailwindcss v4.3.3", css);
+        Assert.Contains("--color-forge-accent", css);
+        Assert.Contains(".app-frame", css);
+    }
+
+    [Fact]
     public void MachineCatalogLoadsHmiDefinitionFromOps()
     {
         ScreenCatalog catalog = ScreenCatalog.ForMachine(ConveyorScriptContractTests.OpsRoot(), "conveyor");

@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <TailwindExecutable Condition="'$(TailwindExecutable)' == ''">$(MSBuildThisFileDirectory)src\ForgeDataGatewayApp\tools\tailwindcss.exe</TailwindExecutable>
+  </PropertyGroup>
+  <Target Name="TailwindBuild" BeforeTargets="Build" Condition="'$(TailwindInput)' != '' and '$(TailwindOutput)' != ''">
+    <Warning Text="Tailwind executable not found at $(TailwindExecutable); CSS generation skipped. See docs/USAGE.md."
+             Condition="!Exists('$(TailwindExecutable)')" />
+    <Message Text="Tailwind: $(TailwindInput) -&gt; $(TailwindOutput)" Importance="high"
+             Condition="Exists('$(TailwindExecutable)')" />
+    <Exec Command="&quot;$(TailwindExecutable)&quot; -i &quot;$(TailwindInput)&quot; -o &quot;$(TailwindOutput)&quot; $(TailwindExtraArgs)"
+          Condition="Exists('$(TailwindExecutable)')" />
+  </Target>
+</Project>
