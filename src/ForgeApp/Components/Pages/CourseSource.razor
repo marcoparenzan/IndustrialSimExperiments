@@ -1,7 +1,7 @@
 @page "/course/source"
 @using ForgeApp.Services
 @inject CourseCatalog Catalog
-<PageTitle>Course source · Forge</PageTitle>
+<PageTitle>Course source · Sim</PageTitle>
 <a href="/course" class="text-sky-400">← Course</a>
 <h1 class="my-5 text-2xl font-bold">@Path</h1>
 <pre class="overflow-auto rounded border border-slate-700 bg-slate-900 p-5 text-sm">@content</pre>
@@ -10,3 +10,4 @@
     string content="";
     protected override void OnParametersSet(){try{content=Path is null?"Choose a source from a lesson.":Catalog.ReadSource(Path);}catch(Exception ex){content=ex.Message;}}
 }
+

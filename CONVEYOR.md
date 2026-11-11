@@ -109,9 +109,10 @@ If you want to actually exercise a trip: with default settings the conveyor runs
 ## Running it
 
 ```bash
-dotnet run --project src/ForgeApp -- sim                               # scripted Conveyor (default)
-dotnet run --project src/ForgeApp -- sim --machine ConveyorCs       # temporary C# oracle
+dotnet run --project src/ForgeApp -- run                               # scripted Conveyor (default)
+dotnet run --project src/ForgeApp -- run --machine ConveyorCs       # temporary C# oracle
 ```
 
 See [README.md](README.md#running-forgesimapp) for the full set of `--protocols`/`--speed-factor`/etc. options, and [FORGE-DATA-GATEWAY.md](FORGE-DATA-GATEWAY.md) for polling these tags over OPC UA and republishing them to MQTT.
+
 

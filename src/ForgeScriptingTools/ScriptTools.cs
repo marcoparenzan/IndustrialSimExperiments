@@ -20,7 +20,7 @@ public static class ScriptTools
         }
         catch(Exception ex){Console.Error.WriteLine(ex.Message);return 2;}
     }
-    private static int Help(){Console.WriteLine("forge scripts benchmark <ops-root> <segments> | check-golden <ops-root>\nBenchmark gate: mean <=2ms, p95 <=4ms (1500 ticks, dt=0.01; default runtime). Golden check never writes fixtures.");return 0;}
+    private static int Help(){Console.WriteLine("sim scripts benchmark <ops-root> <segments> | check-golden <ops-root>\nBenchmark gate: mean <=2ms, p95 <=4ms (1500 ticks, dt=0.01; default runtime). Golden check never writes fixtures.");return 0;}
     private static string ResolveRoot(string root)
     {
         var full=Path.GetFullPath(root);

@@ -18,7 +18,7 @@ The local tag **`forge-csharp-oracle`** points to **`5b3b8c2bc62b1976653a9981de6
 
 `ConveyorCs`, the course `--legacy` path, production C# parity rigs and C# golden generation are removed. Existing three CSV traces retain their original tolerances. The frozen **test-only** `src/IndustrialSim.Tests/Fixtures/LegacyPlantNodeManager.cs.txt` preserves the old course equations for its 3×800-tick, 1e-10 parity gate and nine mutation checks; production does not compile the fixture.
 
-Current `ForgeScriptingTools` supports script-only `benchmark` and read-only `check-golden`, also exposed through `forge scripts`. It never generates or overwrites reference traces.
+Current `ForgeScriptingTools` supports script-only `benchmark` and read-only `check-golden`, also exposed through `sim scripts`. It never generates or overwrites reference traces.
 
 ## Evidence boundaries
 
@@ -31,3 +31,4 @@ S10c/CP6 is not declared complete by documentation updates: final command covera
 Build logs retain package advisory warnings for the test-only AngleSharp/bUnit combination and the redundant Logging.Abstractions reference. A warning-free build is not claimed. Tailwind executable/output are untracked; a missing CLI must be supplied before using the UI. No npm/Playwright installation is required for the application.
 
 Third-party VFD infographics remain local/git-ignored with their provenance in `docs/images/vfd/SOURCES.md`; no decision to delete or republish them was made. The original external `D:\Dev\2026\IoTHub\OpcUaExperiments` folder and `LICENSE.txt` are untouched. `.ralfai/` and `PROMPTS.md` are not included in implementation commits.
+

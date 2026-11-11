@@ -1,4 +1,4 @@
-# OPC UA in Forge: 21 lessons, executable labs and live machines
+# OPC UA in Sim: 21 lessons, executable labs and live machines
 
 Start with `dotnet run --project src/ForgeApp -- studio`, open `/course`, and choose lesson 01. Each lesson shows its fixed Run buttons and captured lab output; the secure course server starts automatically for course labs. `dotnet run --project src/ForgeApp -- course list` prints the index. See [lessons](lessons/README.md) and [usage](USAGE.md). The separate UaCourse.Web application below remains a reference host, not the primary Course area.
 
@@ -28,7 +28,7 @@ Open http://localhost:5080. UA endpoint: `opc.tcp://localhost:4841/UaCourse`. St
 
 Certificates (including private keys), the exported NodeSet2 and the ASP.NET keys are written outside the repository: to `%LOCALAPPDATA%\UaCourse`, or to the folder named by the `UACOURSE_ARTIFACTS_ROOT` environment variable. Set the same value for every process of the course.
 
-The home page is a neutral index of the dashboards, with static previews and links. The UA Lab template uses a dark sidebar, light panels and compact navigation on mobile. The dashboards have their own URLs: [water plant](http://localhost:5080/dashboards/water), [reactor and recipes](http://localhost:5080/dashboards/reactor) and [VFD drive](http://localhost:5080/dashboards/vfd), whose values come from `ForgeSimApp` (start it with `dotnet run --project src/ForgeApp -- sim --machine Conveyor --protocols OpcUa`; the other two dashboards do not need it). The catalog generates both the home cards and the navigation links automatically.
+The home page is a neutral index of the dashboards, with static previews and links. The UA Lab template uses a dark sidebar, light panels and compact navigation on mobile. The dashboards have their own URLs: [water plant](http://localhost:5080/dashboards/water), [reactor and recipes](http://localhost:5080/dashboards/reactor) and [VFD drive](http://localhost:5080/dashboards/vfd), whose values come from `ForgeSimApp` (start it with `dotnet run --project src/ForgeApp -- run --machine Conveyor --protocols OpcUa`; the other two dashboards do not need it). The catalog generates both the home cards and the navigation links automatically.
 
 ## The path
 
@@ -62,4 +62,5 @@ Define a `ScreenDefinition` in `src/OpcUaCourse/UaCourse.Web/Modules/ScreenCatal
 ## References
 
 Official SDK [OPC Foundation UA-.NETStandard](https://github.com/OPCFoundation/UA-.NETStandard), package version 1.5.376.244 (the same one `ForgeSimApp` uses), pinned to make the lab's APIs reproducible; this is not a claim that it is the latest version. [Part 3: Address Space](https://reference.opcfoundation.org/Core/Part3/), [Part 4: Services](https://reference.opcfoundation.org/Core/Part4/), [Part 5: Information Model](https://reference.opcfoundation.org/Core/Part5/), [official samples](https://github.com/OPCFoundation/UA-.NETStandard-Samples). The APIs of the current branch may differ from those of the pinned package.
+
 

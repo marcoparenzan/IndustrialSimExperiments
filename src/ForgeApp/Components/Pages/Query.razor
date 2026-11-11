@@ -5,7 +5,7 @@
 @using ForgeDataGatewayCore.Sampling
 @inject QueryService Queries
 
-<PageTitle>Query · Forge</PageTitle>
+<PageTitle>Query · Sim</PageTitle>
 <h1 class="mb-4 text-3xl font-bold">Query</h1>
 <p class="mb-4 text-slate-300">Read-only OPC UA client · @Queries.Endpoint</p>
 @if (!Queries.IsAvailable)
@@ -117,3 +117,4 @@ else
 
     public void Dispose() { disposed = true; timer?.Dispose(); }
 }
+

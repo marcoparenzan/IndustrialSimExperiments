@@ -10,7 +10,7 @@ namespace ForgeGatewayLib.Cli;
 /// <summary>Call from a host's gateway dispatch before building its web application. Does not start a web server.</summary>
 public static class GatewayCommandRunner
 {
-    public const string HelpText = "forge gateway [-c|--config PATH] [--mqtt-host HOST] [--mqtt-port PORT] [-d|--duration SECONDS] [--dashboard]\n0 seconds runs until Ctrl+C. MQTT overrides are not persisted. Without --config, the host's external default path is used.";
+    public const string HelpText = "sim gateway [-c|--config PATH] [--mqtt-host HOST] [--mqtt-port PORT] [-d|--duration SECONDS] [--dashboard]\n0 seconds runs until Ctrl+C. MQTT overrides are not persisted. Without --config, the host's external default path is used.";
 
     public static async Task<int> RunAsync(string[] args, string defaultConfigPath, CancellationToken cancellationToken = default)
     {

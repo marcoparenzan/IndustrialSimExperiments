@@ -67,3 +67,4 @@ node src/OpcUaCourse/scripts/check-layout.cjs playwright http://localhost:5080 a
 Screenshots of the eight combinations are written to `<artifacts root>/layout/after-*.png`. The desktop and mobile screenshots were also inspected visually. Other browsers, system zoom and the SignalR lifecycle under fault conditions are not covered by this check.
 
 Not verified: interoperability with third-party clients, high load, packet loss, overflow, remote hosts and authorizations. The advanced extensions of the roadmap are not included in the results.
+

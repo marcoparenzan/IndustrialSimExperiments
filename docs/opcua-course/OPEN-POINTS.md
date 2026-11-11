@@ -19,3 +19,4 @@
 | UI validation | Build and HTTP smoke test | Automated browser and multiple-circuit scenarios |
 
 The fill levels and the icons of the backgrounds remain static; the labels are dynamic. Rendering fills, pump state and valves is an extension of the SVG renderer.
+

@@ -50,3 +50,4 @@
 - Created the Blazor Server web app with a modular catalog of two screens and a shared UA service with reconnect.
 - Rebuilt the reference water synoptic as a clean SVG; added the reactor synoptic.
 - Added usage documentation, architecture, lesson path, roadmap and open points.
+

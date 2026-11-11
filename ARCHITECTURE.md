@@ -1,4 +1,4 @@
-# Forge architecture
+# Sim architecture
 
 ## Source layout
 
@@ -13,7 +13,7 @@
 | `UaCourse` | Explicit CourseCommands API, script plant coordinator, readable course SDK model/types/events |
 | `ForgeScreensLib` | Shared Synoptic, local/OPC UA signal sources, screen catalog, Tailwind theme |
 | `ForgeGatewayLib` / `ForgeDataGatewayCore` | Gateway pages/lifecycle and protocol-independent sampler/UNS publisher |
-| `ForgeScriptingTools` | Script-only benchmark and golden check; callable through `forge scripts` |
+| `ForgeScriptingTools` | Script-only benchmark and golden check; callable through `sim scripts` |
 
 ## Physics and state ownership
 
@@ -33,6 +33,7 @@ Course Run invokes only whitelisted lab names through ArgumentList, captures out
 
 ## Operational boundaries and evidence
 
-Source is under `src/`; scripts/configuration/tooling under `ops/`. Builds and test outputs are external. Tailwind runs before static asset discovery; compiled forge.css is untracked. Configuration migration preserves existing gateway JSON. Scripting tool benchmark measures 1500 ticks at dt0.01 with mean<=2ms/p95<=4ms; check-golden never generates or overwrites fixtures.
+Source is under `src/`; scripts/configuration/tooling under `ops/`. Builds and test outputs are external. Tailwind runs before static asset discovery; compiled sim.css is untracked. Configuration migration preserves existing gateway JSON. Scripting tool benchmark measures 1500 ticks at dt0.01 with mean<=2ms/p95<=4ms; check-golden never generates or overwrites fixtures.
 
 The local `forge-csharp-oracle` tag archives the last models-containing commit (SHA in OPENPOINTS). It is not pushed. Runtime parity rigs/generation are no longer product code; golden fixtures and frozen test oracle remain. Future engine adapters (`.py`, `.csx`), sandbox restrictions, keep-state reload and typed VFD are roadmap items, not implemented features.
+

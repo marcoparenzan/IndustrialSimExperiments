@@ -2,7 +2,7 @@
 @inject GatewayAccess Access
 
 <section class="min-h-screen bg-slate-950 p-6 text-slate-100">
-    <a href="/" class="mb-4 block text-sky-400">← Forge studio · Machines</a>
+    <a href="/" class="mb-4 block text-sky-400">← Sim studio · Machines</a>
     <nav aria-label="Gateway" class="mb-6 flex flex-wrap gap-4 border-b border-slate-800 pb-4 text-sm">
         <NavLink href="/gateway" Match="NavLinkMatch.All" class="text-slate-300 hover:text-sky-400" ActiveClass="text-sky-400">Overview</NavLink>
         <NavLink href="/gateway/sources" class="text-slate-300 hover:text-sky-400" ActiveClass="text-sky-400">Sources</NavLink>
@@ -18,3 +18,4 @@
         <ErrorContent Context="error"><p role="alert" class="rounded-md bg-red-950 p-4 text-red-300">Gateway operation failed: @error.Message. Navigate back to retry.</p></ErrorContent>
     </ErrorBoundary>
 </section>
+

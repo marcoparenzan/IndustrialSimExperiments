@@ -7,8 +7,8 @@ using ForgeSimulationLib.Cli;
 using Spectre.Console.Cli;
 
 if (args.FirstOrDefault() == "scripts") return ForgeScriptingTools.ScriptTools.Run(args.Skip(1).ToArray());
-if (args.FirstOrDefault() == "sim")
-    return await SimulationCommandLine.RunAsync(args.Skip(1).ToArray(), "forge sim");
+if (args.FirstOrDefault() == "run")
+    return await SimulationCommandLine.RunAsync(args.Skip(1).ToArray(), "sim run");
 if (args.FirstOrDefault() == "course")
 {
     if (args.ElementAtOrDefault(1) == "list")
@@ -25,7 +25,7 @@ if (args.FirstOrDefault() == "gateway")
 }
 if (args.FirstOrDefault() is "--help" or "help")
 {
-    Console.WriteLine("forge studio [--urls http://localhost:5090] | sim [options] | course <server|client LAB|verify> | gateway [options]");
+    Console.WriteLine("sim studio [--urls http://localhost:5090] | sim run [options] | sim course <server|client LAB|verify> | sim gateway [options] | sim scripts <benchmark|check-golden>");
     return 0;
 }
 var webArgs = args.FirstOrDefault() == "studio" ? args.Skip(1).ToArray() : args;

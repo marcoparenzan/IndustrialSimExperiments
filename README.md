@@ -1,6 +1,6 @@
-# Forge — scripted industrial simulation and OPC UA course
+# Sim — scripted industrial simulation and OPC UA course
 
-Forge is a .NET 11 application that hosts industrial machine simulations, local HMIs, OPC UA, MQTT and an OPC UA → MQTT gateway. Physical equations and constants live in MatSharp files under `ops/`; the C# device implementations have been archived, not shipped as a second physics engine.
+Sim is a .NET 11 application that hosts industrial machine simulations, local HMIs, OPC UA, MQTT and an OPC UA → MQTT gateway. Physical equations and constants live in MatSharp files under `ops/`; the C# device implementations have been archived, not shipped as a second physics engine.
 
 ## Build and run
 
@@ -17,7 +17,7 @@ Open **http://localhost:5090**. Select Conveyor, Reactor or Water in Machines, A
 ## One entry point, independent protocol policies
 
 ```powershell
-dotnet run --project src/ForgeApp -- sim --machine Conveyor --protocols OpcUa --duration 5
+dotnet run --project src/ForgeApp -- run --machine Conveyor --protocols OpcUa --duration 5
 dotnet run --project src/ForgeApp -- course list
 dotnet run --project src/ForgeApp -- course verify
 dotnet run --project src/ForgeApp -- scripts check-golden ops
@@ -36,7 +36,7 @@ The simulator uses local-demo OPC UA on 4840; the course uses a separate **SignA
 
 **Scripts run with the privileges of this process. There is no interpreter sandbox.** Files/reload and network-client controls are guarded for loopback; remote editing requires an explicit override and is unsafe for untrusted input. Do not expose the studio to untrusted networks.
 
-Build outputs are external via `Directory.Build.props`. Gateway state defaults to `%LOCALAPPDATA%\Forge\gateway-config.json`; certificate/NodeSet artifacts use `UACOURSE_ARTIFACTS_ROOT` or `%LOCALAPPDATA%\UaCourse`. Generated CSS is ignored and rebuilt before static asset discovery.
+Build outputs are external via `Directory.Build.props`. Gateway state defaults to `%LOCALAPPDATA%\Sim\gateway-config.json`; certificate/NodeSet artifacts use `UACOURSE_ARTIFACTS_ROOT` or `%LOCALAPPDATA%\UaCourse`. Generated CSS is ignored and rebuilt before static asset discovery.
 
 The local tag `forge-csharp-oracle` preserves the last C#-models commit; `ConveyorCs`, `--legacy` and C# golden generation are removed from active commands. See [open points](docs/OPENPOINTS.md) for the SHA. UaCourse.Web and the independent DynamicClient remain for recipe/event/recovery teaching and compatibility checks.
 
@@ -48,4 +48,5 @@ The local tag `forge-csharp-oracle` preserves the last C#-models commit; `Convey
 - [Course](docs/opcua-course/README.md): 21 lessons and runnable experiments.
 - [Conveyor](CONVEYOR.md), [VFD](docs/vfd/VFD.md), [gateway](FORGE-DATA-GATEWAY.md): domain references.
 - [Roadmap](docs/ROADMAP.md): sandbox, typed VFD, other languages and retained legacy-web gaps.
+
 

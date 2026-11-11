@@ -36,3 +36,4 @@ Live labels follow committed snapshots. A rejected parameter or syntax error cha
 Why is writing a tag directly from a network callback unsafe? **Solution:** it races Step and can expose partially-updated component state. Validate first, enqueue a typed operation, commit on the simulation thread and publish one snapshot. See [CoursePlantCoordinator](../../../src/OpcUaCourse/UaCourse/CoursePlantCoordinator.cs) for synchronized Reactor/Water preconditions and shared latches.
 
 Next: [one process, the chain](21-one-process-chain.md).
+

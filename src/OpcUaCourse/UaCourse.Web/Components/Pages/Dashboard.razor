@@ -97,3 +97,4 @@ else
     private Task RunScreenCommand(ScreenCommand command) => Execute(() => Connection.CallAsync(command.Method));
     public async ValueTask DisposeAsync() { stop.Cancel(); if (refresh is not null) await refresh; stop.Dispose(); }
 }
+

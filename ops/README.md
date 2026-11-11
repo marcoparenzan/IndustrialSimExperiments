@@ -1,4 +1,4 @@
-# Forge operational scripts
+# Sim operational scripts
 
 `ops/components/<name>` holds reusable supply, VFD, motor and package models. `ops/machines/<name>/machine.m` composes them; `hmi/*.json` and `hmi/*.svg` describe local screens. The active physical equations and defaults live in these scripts, not in a second C# engine.
 
@@ -40,8 +40,9 @@ The script-only tool measures 1500 ticks at dt 0.01. The machine-dependent gate 
 
 ## Operational files
 
-- `gateway/example-config.json`: migration-safe example; real gateway state defaults to `%LOCALAPPDATA%\Forge\gateway-config.json`.
-- `tools/tailwindcss.exe`: untracked standalone CSS tool. Builds generate ignored `src/ForgeScreensLib/wwwroot/forge.css` before asset discovery.
+- `gateway/example-config.json`: migration-safe example; real gateway state defaults to `%LOCALAPPDATA%\Sim\gateway-config.json`.
+- `tools/tailwindcss.exe`: untracked standalone CSS tool. Builds generate ignored `src/ForgeScreensLib/wwwroot/sim.css` before asset discovery.
 - `check-links.ps1`: local Markdown file-link check; external URLs and fragment anchors are not checked.
 
 See [USAGE](../USAGE.md) for executable commands, deployment root resolution, ports and configuration overrides. Other interpreter languages and keep-state reload are roadmap items, not active capabilities.
+

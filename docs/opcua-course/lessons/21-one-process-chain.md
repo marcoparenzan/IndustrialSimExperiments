@@ -29,7 +29,7 @@ Open `/course/21` and press **Run forgesim** after starting Conveyor. Stop from 
 Use two terminals; the simulator is long-running and must be stopped afterward:
 
 ```powershell
-dotnet run --project src/ForgeApp -- sim --machine Conveyor --protocols OpcUa --protocols Mqtt
+dotnet run --project src/ForgeApp -- run --machine Conveyor --protocols OpcUa --protocols Mqtt
 dotnet run --project src/ForgeApp -- gateway --config ops/gateway/example-config.json --duration 5 --dashboard
 ```
 
@@ -41,8 +41,9 @@ The example configuration is a template. For your saved Studio source use the de
 
 ## Expected results and diagnostics
 
-A MQTT observer receives a topic under `Forge/Site1/Area1/<source>/<tag>`. The integration tests prove actual VFD delivery. Broker unavailable is logged; it is not a successful publish. Bad OPC UA quality is not a valid physical zero. Repeated source creation must not duplicate tags. Save preserves an explicitly stopped gateway.
+A MQTT observer receives a topic under `Sim/Site1/Area1/<source>/<tag>`. The integration tests prove actual VFD delivery. Broker unavailable is logged; it is not a successful publish. Bad OPC UA quality is not a valid physical zero. Repeated source creation must not duplicate tags. Save preserves an explicitly stopped gateway.
 
 ## Exercise and solution
 
 Can gateway sampling latency explain an HMI/UNS discrepancy? **Solution:** yes—local snapshot and periodic OPC UA sampling have different observation times. Compare timestamps and quality before suspecting physics. A coherent simulation snapshot does not imply simultaneous publication across protocols. Keep commands disabled by default and never treat retained telemetry as authorization.
+

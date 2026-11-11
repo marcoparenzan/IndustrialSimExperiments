@@ -15,7 +15,7 @@ Physics lives in [machine.m](../../../ops/machines/conveyor/machine.m) and the [
 From the repository root, start the simulator, then run the client in a second terminal:
 
 ```powershell
-dotnet run --project src/ForgeApp -- sim --machine Conveyor --protocols OpcUa
+dotnet run --project src/ForgeApp -- run --machine Conveyor --protocols OpcUa
 dotnet run --project src/ForgeApp -- course client forgesim
 ```
 
@@ -39,3 +39,4 @@ Expected results: machine folder `Conveyor`; OutputFrequency near 30 Hz after th
 Propose a `VfdType` with mandatory output frequency, bus voltage, running/fault relays, units and methods. **Solution:** allocate stable type IDs in a type namespace, preserve existing instance IDs, attach HasTypeDefinition, export NodeSet2 and test URI resolution. Do not insert physical equations into generated C#. Implementation awaits S9d; use generic folders today.
 
 Next: [models as scripts](20-models-as-scripts.md). Reference: [VFD behavior](../../vfd/VFD.md) and [Conveyor](../../../CONVEYOR.md).
+

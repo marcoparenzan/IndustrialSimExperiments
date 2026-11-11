@@ -3,7 +3,7 @@
 @using ForgeApp.Services
 @using ForgeHostLib
 @inject StudioRuntime Runtime
-<PageTitle>Machines · Forge</PageTitle>
+<PageTitle>Machines · Sim</PageTitle>
 <h1 class="mb-4 text-3xl font-bold">Machines</h1>
 <p class="mb-4 text-slate-300">Ops:Root: @Runtime.OpsRoot</p>
 <p>State: @Runtime.Host.State · Simulation time: @Runtime.Host.Snapshot.SimulationTime.ToString("F2") s</p>
@@ -42,4 +42,5 @@
     Task Stop()=>Guard(()=>Runtime.Host.StopAsync());
     public void Dispose()=>timer?.Dispose();
 }
+
 

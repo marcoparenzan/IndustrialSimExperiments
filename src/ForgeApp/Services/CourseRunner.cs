@@ -10,7 +10,7 @@ public sealed class CourseCommandRunner : ICourseCommandRunner
     {
         if(!CourseCatalog.AllowedLabs.Contains(lab,StringComparer.Ordinal)) throw new ArgumentException("Unknown course lab.",nameof(lab));
         var start=new ProcessStartInfo("dotnet") { UseShellExecute=false, RedirectStandardOutput=true, RedirectStandardError=true, WorkingDirectory=AppContext.BaseDirectory };
-        foreach(var argument in new[]{Path.Combine(AppContext.BaseDirectory,"forge.dll"),"course","client",lab}) start.ArgumentList.Add(argument);
+        foreach(var argument in new[]{Path.Combine(AppContext.BaseDirectory,"sim.dll"),"course","client",lab}) start.ArgumentList.Add(argument);
         if(lab=="forgesim") start.ArgumentList.Add(simulatorEndpoint);
         using var process=Process.Start(start) ?? throw new IOException("Could not launch the course client.");
         var stdout=process.StandardOutput.ReadToEndAsync(); var stderr=process.StandardError.ReadToEndAsync();

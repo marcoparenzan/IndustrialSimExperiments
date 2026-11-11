@@ -1,6 +1,6 @@
 # Modular synoptics and the Blazor lifecycle
 
-> **Forge course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/ForgeApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantNodeManager.cs` contains the readable SDK address-space construction; physical stepping belongs to the scripts. The production `PlantServer`/`--legacy` path is removed; historical C# physics is archived in local tag `forge-csharp-oracle`. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `forgesim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+> **Sim course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/ForgeApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantNodeManager.cs` contains the readable SDK address-space construction; physical stepping belongs to the scripts. The production `PlantServer`/`--legacy` path is removed; historical C# physics is archived in local tag `forge-csharp-oracle`. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `forgesim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
 
 ## Runnable baseline and optional retained web
 
@@ -8,13 +8,13 @@
 dotnet run --project src/ForgeApp -- course client subscribe
 ```
 
-Run this against the Forge course server before adding a browser. For the **optional retained legacy-web** exercise only, start the separate web process:
+Run this against the Sim course server before adding a browser. For the **optional retained legacy-web** exercise only, start the separate web process:
 
 ```powershell
 dotnet run --project src/OpcUaCourse/UaCourse.Web --no-launch-profile --urls http://localhost:5080
 ```
 
-Open `/dashboards/water` on port 5080. This is the retained UA-session UI, not Forge Studio or the upcoming CourseArea. Reconnection and command UI code below belongs to that retained app. The layout runner needs an independently installed Playwright environment and is not a core CLI lab.
+Open `/dashboards/water` on port 5080. This is the retained UA-session UI, not Sim Studio or the upcoming CourseArea. Reconnection and command UI code below belongs to that retained app. The layout runner needs an independently installed Playwright environment and is not a core CLI lab.
 
 ## Concepts
 
@@ -99,3 +99,4 @@ Add a background, a definition and two server nodes. Verify that UaConnection cr
 SDK reference: [UA-.NETStandard](https://github.com/OPCFoundation/UA-.NETStandard) (package version 1.5.376.244).
 
 [Index](README.md) · [Using the samples](../USAGE.md) · [Architecture](../ARCHITECTURE.md)
+

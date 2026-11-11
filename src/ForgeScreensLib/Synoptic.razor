@@ -35,3 +35,4 @@
     private static string Detail(SignalLabel label, SignalValue? value)
         => $"{label.Node} · quality {value?.Quality.ToString() ?? "no data"} · source {value?.SourceTimestamp.ToString("O")}";
 }
+

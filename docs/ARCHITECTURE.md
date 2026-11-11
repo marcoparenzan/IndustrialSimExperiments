@@ -52,5 +52,6 @@ Concepts, wiring, a model-coverage table and the planned gaps: [docs/vfd/VFD.md]
 
 ## Tests
 
-`dotnet test src/ForgeIndustrial.slnx` covers the core, devices, script contract, scripted/C# parity, scripted golden traces and the data gateway. The course has its own end-to-end check: `UaCourse verify` runs 13 labs against a real TCP server. Forge protocol integration tests are added separately as the command-capable adapters are built.
+`dotnet test src/ForgeIndustrial.slnx` covers the core, devices, script contract, scripted/C# parity, scripted golden traces and the data gateway. The course has its own end-to-end check: `UaCourse verify` runs 13 labs against a real TCP server. Sim protocol integration tests are added separately as the command-capable adapters are built.
+
 

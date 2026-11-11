@@ -121,3 +121,4 @@ Anomaly flags exist on every device, but neither Conveyor implementation sets th
 ## Safety
 
 These are simplified models for simulation and education. Do not use them for the design of safety or protection systems. Follow the manufacturer's documentation and the applicable electrical codes when wiring or commissioning a real drive: switch off and lock out the supply before working on terminals, wait for the DC bus to discharge, check every connection, and make sure the protective earth is connected.
+

@@ -1,4 +1,4 @@
-# Forge roadmap
+# Sim roadmap
 
 Current behavior is in [README](../README.md), [usage](../USAGE.md), [architecture](../ARCHITECTURE.md) and the [21-lesson course](opcua-course/README.md). Known limitations are in [OPENPOINTS](OPENPOINTS.md).
 
@@ -33,3 +33,4 @@ Current behavior is in [README](../README.md), [usage](../USAGE.md), [architectu
 ## Verification and release
 
 S10b updates the documentation; S10c still must run the complete final gate, benchmark, documented command corpus, endpoint/loopback proof, UI evidence and repository/process hygiene before CP6. No package publication or global installation is implied. Warnings and machine-dependent benchmark results must remain visible in the report.
+

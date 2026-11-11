@@ -1,6 +1,6 @@
-# Forge usage
+# Sim usage
 
-Run from the checkout with the .NET11 SDK. `forge` below is the built executable; the development equivalent is `dotnet run --project src/ForgeApp --` followed by the same arguments.
+Run from the checkout with the .NET11 SDK. `sim` below is the built executable; the development equivalent is `dotnet run --project src/ForgeApp --` followed by the same arguments.
 
 ## Build and check
 
@@ -32,14 +32,14 @@ dotnet run --project src/ForgeApp -- studio
 | localhost:1883 | Optional simulator MQTT demo broker |
 | localhost:5080 | Retained UaCourse.Web reference host,not Studio |
 
-Studio script lookup walks parents of working/executable directories and uses a development source fallback. Deploy with a complete `ops/` tree or specify `--Ops:Root=<absolute directory>`. Gateway config defaults to `%LOCALAPPDATA%\Forge\gateway-config.json`; override with absolute `--Gateway:ConfigPath`. Course server uses `FORGE_OPS_ROOT`, parent discovery and source fallback; see [course usage](docs/opcua-course/USAGE.md).
+Studio script lookup walks parents of working/executable directories and uses a development source fallback. Deploy with a complete `ops/` tree or specify `--Ops:Root=<absolute directory>`. Gateway config defaults to `%LOCALAPPDATA%\Sim\gateway-config.json`; override with absolute `--Gateway:ConfigPath`. Course server uses `FORGE_OPS_ROOT`, parent discovery and source fallback; see [course usage](docs/opcua-course/USAGE.md).
 
 Files can edit existing `.m/.json/.svg/.md` ops files (UTF8,1MiB limit), parse syntax, atomically save and reload from t=0. Traversal/symlinks are rejected. **Scripts run with process privileges; no sandbox.** Default Kestrel binding is loopback. Non-loopback editing/reload is disabled unless `Ops:AllowRemoteEditing=true`; gateway/Course network controls remain guarded. Do not expose to untrusted users.
 
 ## Headless simulation
 
 ```powershell
-dotnet run --project src/ForgeApp -- sim --machine Conveyor --protocols OpcUa --duration 5
+dotnet run --project src/ForgeApp -- run --machine Conveyor --protocols OpcUa --duration 5
 ```
 
 Preserved switches: `-m/--machine`, repeated `-p/--protocols` (`OpcUa`,`Mqtt`,`Console`), `--step-seconds`, `-s/--speed-factor`, `-d/--duration`, `--opcua-endpoint`, `--mqtt-port`, `--mqtt-topic-root`, `--console-refresh-ms`, `--Commands:Enabled`/`--commands-enabled`. Duration is simulated seconds;0runs untilCtrl+C. Configuration defaults live in embedded `ForgeSimulationLib/simulation.defaults.json`; `FORGESIM_` environment overrides remain. `FORGESIM_Ops__Root` supplies a deployment script root. Commands defaultOFF; enabling requires loopback OPC UA/MQTT endpoints.
@@ -67,21 +67,22 @@ Start the simulator's OPC UA/MQTT endpoints first for real publication. The exam
 Existing gateway config can continue to be used via explicit path, or copied to the new default; never overwrite without comparing. One-line safe migration (replace `$old` with your existing path before executing):
 
 ```powershell
-$old='your-existing-gateway-config.json'; $new=Join-Path $env:LOCALAPPDATA 'Forge\gateway-config.json'; New-Item (Split-Path $new) -ItemType Directory -Force | Out-Null; if(Test-Path $new){throw 'Compare existing config first'}; Copy-Item $old $new
+$old='your-existing-gateway-config.json'; $new=Join-Path $env:LOCALAPPDATA 'Sim\gateway-config.json'; New-Item (Split-Path $new) -ItemType Directory -Force | Out-Null; if(Test-Path $new){throw 'Compare existing config first'}; Copy-Item $old $new
 ```
 
 ## Command migration
 
 | Historical host/command | Active replacement |
 |---|---|
-| ForgeSimApp options | forge sim options (shared library,old project removed) |
-| UaCourse server/client/verify | forge course server/client/verify (explicit API) |
-| ForgeDataGatewayApp/Cli | forge studio /gateway or forge gateway |
-| ForgeScriptingTools benchmark | forge scripts benchmark root segments |
+| ForgeSimApp options | sim run options (shared library,old project removed) |
+| UaCourse server/client/verify | sim course server/client/verify (explicit API) |
+| ForgeDataGatewayApp/Cli | sim studio /gateway or sim gateway |
+| ForgeScriptingTools benchmark | sim scripts benchmark root segments |
 | ForgeScriptingTools parity/golden-generation | removed; historical tag only |
-| Golden validation | forge scripts check-golden root |
+| Golden validation | sim scripts check-golden root |
 | ConveyorCs or --legacy | removed; see local oracle tag |
 | UaCourse.Web / DynamicClient | retained documented independent hosts |
 
 Direct diagnostic tool invocation still works: `dotnet run --no-build -c Release --project src/ForgeScriptingTools -- benchmark ops 5` or `check-golden ops`. It is script-only and never generates fixtures.
+
 

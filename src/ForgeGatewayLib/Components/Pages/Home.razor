@@ -4,7 +4,7 @@
 @implements IDisposable
 @inject GatewayService Gateway
 
-<PageTitle>ForgeDataGateway</PageTitle>
+<PageTitle>SimDataGateway</PageTitle>
 
 <h1 class="text-2xl font-semibold text-white">Overview</h1>
 <p class="mt-1 text-sm text-slate-400">Poll OPC UA sources, buffer samples in memory, and publish them to MQTT as a Unified Namespace.</p>
@@ -78,3 +78,4 @@
     }
     public void Dispose() => Gateway.Changed -= OnChanged;
 }
+

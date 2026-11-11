@@ -6,7 +6,7 @@
 @inject CourseCatalog Catalog
 @inject ICourseExecution Execution
 @inject GatewayAccess Access
-<PageTitle>Course · Forge</PageTitle>
+<PageTitle>Course · Sim</PageTitle>
 <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
     <div><p class="text-sm font-semibold uppercase tracking-widest text-sky-400">Learn OPC UA with Forge</p><h1 class="mt-2 text-3xl font-bold">Course · 21 lessons</h1><p class="mt-2 text-slate-300">Read the model, run a lab, then inspect the machine and its signals.</p></div>
     <div class="rounded border border-slate-700 bg-slate-900 p-4"><p>Course server: @(Execution.ServerRunning ? "Running · SignAndEncrypt · 4841" : "Stopped · starts when a course lab runs")</p><div class="mt-3 flex gap-3"><button disabled="@(busy || !Access.Allowed)" @onclick="StartServer">Start course server</button><button disabled="@(busy || !Access.Allowed || !Execution.ServerRunning)" @onclick="StopServer">Stop course server</button></div><p role="status" class="mt-2 text-sm text-slate-300">@status</p></div>
@@ -16,7 +16,7 @@
 {
     <p class="mb-5 text-slate-300">Start with lesson 01. Labs use a separate secure course server; the local Conveyor demo uses OPC UA on 4840. Typed VFD is a future S9d exercise, not an implemented feature.</p>
     <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        @foreach(var lesson in Catalog.Lessons){<a class="rounded-xl border border-slate-700 bg-slate-900 p-5 hover:border-sky-400" href="/course/@lesson.Number"><span class="text-sm font-bold text-sky-400">LESSON @lesson.Number.ToString("D2")</span><h2 class="mt-2 text-xl font-semibold">@lesson.Title</h2><p class="mt-3 text-sm text-slate-400">@(string.Join(" · ",lesson.Labs.Select(l=>"forge course client "+l)))</p></a>}
+        @foreach(var lesson in Catalog.Lessons){<a class="rounded-xl border border-slate-700 bg-slate-900 p-5 hover:border-sky-400" href="/course/@lesson.Number"><span class="text-sm font-bold text-sky-400">LESSON @lesson.Number.ToString("D2")</span><h2 class="mt-2 text-xl font-semibold">@lesson.Title</h2><p class="mt-3 text-sm text-slate-400">@(string.Join(" · ",lesson.Labs.Select(l=>"sim course client "+l)))</p></a>}
     </div>
 }
 else if(selected is null){<p role="alert">Lesson not found.</p><a href="/course">Back to the course</a>}
@@ -36,3 +36,4 @@ else
     async Task StopServer(){busy=true;try{await Execution.StopServerAsync();status="Course server stopped";}finally{busy=false;}}
     public void Dispose(){cancellation.Cancel();cancellation.Dispose();}
 }
+

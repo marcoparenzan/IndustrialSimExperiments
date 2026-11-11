@@ -40,7 +40,7 @@ dotnet run --project src/ForgeApp -- course client subscribe
 dotnet run --project src/ForgeApp -- course client events
 ```
 
-`dotnet run --project src/ForgeApp -- course client forgesim [endpoint]` is different: it connects to the `ForgeSimApp` simulator (default `opc.tcp://localhost:4840/ForgeSim`, start it with `dotnet run --project src/ForgeApp -- sim --machine Conveyor --protocols OpcUa`) and belongs to [lesson 19](lessons/19-forgesim-vfd.md). It is not part of `all` or `verify`.
+`dotnet run --project src/ForgeApp -- course client forgesim [endpoint]` is different: it connects to the `ForgeSimApp` simulator (default `opc.tcp://localhost:4840/ForgeSim`, start it with `dotnet run --project src/ForgeApp -- run --machine Conveyor --protocols OpcUa`) and belongs to [lesson 19](lessons/19-forgesim-vfd.md). It is not part of `all` or `verify`.
 
 `client all` runs the thirteen course labs in sequence. `verify` starts its own server: stop the external server first. Subscribe and events end when a notification arrives; they time out after 10 s if none does.
 
@@ -74,11 +74,11 @@ Publish `Line2.Speed` in the NodeManager, add the entry to the Screens property 
 
 `dotnet build src/ForgeIndustrial.slnx --no-restore` builds the whole repository, course included. Private keys and build outputs live outside the repository (artifacts root and the central build output), so Git never sees them. Do not delete the PKI folder while the applications are running.
 
-## Forge Studio Course area and script discovery
+## Sim Studio Course area and script discovery
 
 The primary UI is `dotnet run --project src/ForgeApp -- studio` on loopback port 5090, `/course`. Run buttons capture fixed client-lab output, start the secure course server automatically where needed, and time out after 30 seconds. Stop the course server from the Course header before running an independent `verify` process. The separate web application described above is retained as a reference.
 
-`forge course server` needs `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `CourseOpsRoot.Resolve()` first validates `FORGE_OPS_ROOT` if set, then walks upward from the working directory and executable directory looking for `ops/` containing both scripts. Development builds finally try the source-checkout path embedded through CallerFilePath. Deployment outside the checkout should explicitly set `FORGE_OPS_ROOT` to the complete ops directory. This resolver is separate from Studio's `--Ops:Root` configuration.
+`sim course server` needs `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `CourseOpsRoot.Resolve()` first validates `FORGE_OPS_ROOT` if set, then walks upward from the working directory and executable directory looking for `ops/` containing both scripts. Development builds finally try the source-checkout path embedded through CallerFilePath. Deployment outside the checkout should explicitly set `FORGE_OPS_ROOT` to the complete ops directory. This resolver is separate from Studio's `--Ops:Root` configuration.
 
 The exact missing-root diagnostic is:
 
@@ -88,4 +88,5 @@ Course scripts reactor/water missing under '<resolved root>'. Set FORGE_OPS_ROOT
 
 An invalid explicit `FORGE_OPS_ROOT` fails rather than silently selecting another directory. `--legacy` is removed. Historical C# physics is recoverable from the local `forge-csharp-oracle` tag; the active course uses the scripted plant exclusively. Certificate/NodeSet artifacts use `UACOURSE_ARTIFACTS_ROOT` or `%LOCALAPPDATA%\UaCourse`; all clients and the server must share that setting.
 
-For Studio Run buttons, do not simultaneously start a separate `forge course server` process on 4841. Studio owns the server it starts; an occupied port is reported as a startup error, and Studio will not terminate an external process. Stop the external course server first, or use the standalone console clients against it.
+For Studio Run buttons, do not simultaneously start a separate `sim course server` process on 4841. Studio owns the server it starts; an occupied port is reported as a startup error, and Studio will not terminate an external process. Stop the external course server first, or use the standalone console clients against it.
+

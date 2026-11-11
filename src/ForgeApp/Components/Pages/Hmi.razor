@@ -5,7 +5,7 @@
 @using IndustrialSimLib
 @using System.Globalization
 @inject StudioRuntime Runtime
-<PageTitle>HMI · Forge</PageTitle>
+<PageTitle>HMI · Sim</PageTitle>
 <h1 class="mb-4 text-3xl font-bold">HMI · @Runtime.Host.SelectedMachine</h1>
 <p>State: @Runtime.Host.State · @Runtime.Host.Snapshot.SimulationTime.ToString("F2") s</p>
 <div class="workspace mx-auto max-w-[1250px]"><section class="canvas-panel">
@@ -31,3 +31,4 @@ else {<p>No screen '@Screen' for selected machine.</p>@foreach(var machine in Ru
     async Task Send(string command,IReadOnlyDictionary<string,object?> arguments){busy=true;try{using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(2));var result=await Runtime.Host.DispatchAsync(command,arguments,timeout.Token);message=$"{result.Status}: {result.Message}";}catch(Exception ex){message=ex.Message;}finally{busy=false;}}
     public void Dispose()=>timer?.Dispose();
 }
+

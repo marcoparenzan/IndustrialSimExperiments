@@ -1,6 +1,6 @@
 # ForgeDataGateway
 
-> The gateway is hosted by Forge: `forge studio` exposes `/gateway/*`, and `forge gateway` runs headless. See [USAGE.md](USAGE.md) for the old-to-new command mapping, exact configuration path and safe migration command. Legacy hosts are retired after CP-G approval.
+> The gateway is hosted by Sim: `sim studio` exposes `/gateway/*`, and `sim gateway` runs headless. See [USAGE.md](USAGE.md) for the old-to-new command mapping, exact configuration path and safe migration command. Legacy hosts are retired after CP-G approval.
 
 An edge-collector: polls industrial protocols (OPC UA today; Modbus/S7 are documented extension points), buffers samples in memory, and republishes them to MQTT as a [Unified Namespace](https://www.hivemq.com/solutions/unified-namespace/) (UNS) — a retained, hierarchical MQTT topic tree that always reflects the current value of every tag. Core logic is protocol/UI-agnostic and shared by two hosts: a Blazor Server UI for configuring sources/tags interactively, and a Spectre.Console.Cli console app for running headless.
 
@@ -37,7 +37,7 @@ public interface ISourceClient : IAsyncDisposable
 - **`SamplingEngine`** connects one `ISourceClient` per enabled `SourceDefinition` and runs one `PeriodicTimer` loop per enabled `TagDefinition` (its own interval, or the source's default — floored at 1ms, the same `PeriodicTimer` lesson learned in `ForgeSimApp/SimulationWorker.cs`). Every sample updates a non-destructive `LatestValues` snapshot (what the UI reads) and is written into a bounded `Channel<SampledValue>` — the in-memory queue buffer — so a slow or disconnected MQTT broker never blocks polling.
 - **`MqttUnsPublisher`** drains that channel and publishes each value as a retained, JSON-payload MQTT message on a topic built from `NamespaceOptions.TopicTemplate` (default `{Enterprise}/{Site}/{Area}/{Source}/{Tag}`), mirroring `MqttProtocolAdapter`'s retain/JSON approach from the simulator side.
 - **`OpcUaSourceClient`** mirrors `OpcUaServerLib/MyOpcUaServerHost.cs`'s `ApplicationInstance`/certificate bootstrap (client cert instead of server cert) and uses `Opc.Ua.Client.Session` to connect, browse, and read. Pinned to the same OPC UA SDK version (`1.5.376.244`) as `OpcUaServerLib` rather than the newer client-only package, whose async-first API diverged too far to be worth the risk here.
-- **Configuration** is a single JSON file (`IGatewayConfigStore`/`JsonFileGatewayConfigStore`, default `%LOCALAPPDATA%\Forge\gateway-config.json`) — no database. Both hosts load/save the same shape; the Blazor UI reloads (stop → save → restart) the engine on every edit so changes take effect immediately.
+- **Configuration** is a single JSON file (`IGatewayConfigStore`/`JsonFileGatewayConfigStore`, default `%LOCALAPPDATA%\Sim\gateway-config.json`) — no database. Both hosts load/save the same shape; the Blazor UI reloads (stop → save → restart) the engine on every edit so changes take effect immediately.
 
 ## Running the Blazor UI
 
@@ -45,7 +45,7 @@ public interface ISourceClient : IAsyncDisposable
 dotnet run --project src/ForgeApp -- studio
 ```
 
-Configuration defaults to `%LOCALAPPDATA%\Forge\gateway-config.json`, not beside the executable. Use `--Gateway:ConfigPath=<absolute-path>` or migrate your old JSON using [USAGE.md](USAGE.md). Pages: Overview, Sources, Browse, Tags and Namespace & MQTT under `/gateway/*`.
+Configuration defaults to `%LOCALAPPDATA%\Sim\gateway-config.json`, not beside the executable. Use `--Gateway:ConfigPath=<absolute-path>` or migrate your old JSON using [USAGE.md](USAGE.md). Pages: Overview, Sources, Browse, Tags and Namespace & MQTT under `/gateway/*`.
 
 ### Tailwind CSS setup (one-time)
 
@@ -55,7 +55,7 @@ The UI is styled with Tailwind CSS v4 via its standalone CLI (no Node/npm). The 
 curl -sL -o ops/tools/tailwindcss.exe https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.3/tailwindcss-windows-x64.exe
 ```
 
-(swap the asset name for your platform). The shared `Directory.Build.targets` generates ignored `src/ForgeScreensLib/wwwroot/forge.css` before static asset discovery. Missing Tailwind emits a warning; supply the executable before running the UI.
+(swap the asset name for your platform). The shared `Directory.Build.targets` generates ignored `src/ForgeScreensLib/wwwroot/sim.css` before static asset discovery. Missing Tailwind emits a warning; supply the executable before running the UI.
 
 ## Running the CLI
 
@@ -64,7 +64,7 @@ dotnet run --project src/ForgeApp -- gateway --config gateway-config.json --dash
 dotnet run --project src/ForgeApp -- gateway --help
 ```
 
-- `-c`/`--config <PATH>`: gateway config JSON (default: `%LOCALAPPDATA%\Forge\gateway-config.json`).
+- `-c`/`--config <PATH>`: gateway config JSON (default: `%LOCALAPPDATA%\Sim\gateway-config.json`).
 - `--mqtt-host` / `--mqtt-port`: override the config file's broker.
 - `-d`/`--duration <SECONDS>`: stop after this long (`0` = run until Ctrl+C).
 - `--dashboard`: a live Spectre.Console table of the latest sampled values — interactive terminals only. Like `ConsoleDashboardProtocolAdapter` in the simulator, it checks `AnsiConsole.Profile.Capabilities.Interactive` and silently no-ops when stdout is redirected/piped, since Spectre's live display can hang against a non-interactive stream otherwise.
@@ -79,7 +79,7 @@ dotnet run --project src/ForgeApp -- gateway --help
   "Tags": [
     { "Id": "...", "SourceId": "...", "NodeId": "ns=2;s=Conveyor.Supply.LineLineVoltage", "Alias": "LineVoltage", "Enabled": true }
   ],
-  "Namespace": { "Enterprise": "Forge", "Site": "Demo", "Area": "Line1", "Line": "Cell1", "TopicTemplate": "{Enterprise}/{Site}/{Area}/{Source}/{Tag}" },
+  "Namespace": { "Enterprise": "Sim", "Site": "Demo", "Area": "Line1", "Line": "Cell1", "TopicTemplate": "{Enterprise}/{Site}/{Area}/{Source}/{Tag}" },
   "Mqtt": { "Host": "localhost", "Port": 1883, "ClientId": "ForgeDataGateway" }
 }
 ```
@@ -102,4 +102,5 @@ This pipeline was proven against the real (simulated) stack in this repo, not mo
 2. Reference the new protocol project from `ForgeGatewayLib` and extend its shared `GatewayService.ResolveClient` switch; both studio and headless gateway use it.
 3. Add `"Modbus"` (or whatever `Protocol` string you chose) as a selectable option in `Sources.razor`'s protocol `<select>` (currently only `OpcUa` is enabled there, with Modbus/S7 shown disabled).
 4. Set a `SourceDefinition.Protocol` of that value in a config file, or add it through the Sources page once step 3 is done.
+
 
