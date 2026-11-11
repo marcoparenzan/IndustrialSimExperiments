@@ -13,7 +13,7 @@ using Xunit.Abstractions;
 namespace IndustrialSim.Tests;
 
 /// <summary>
-/// The oracle compiles PlantNodeManager.Update VERBATIM from the checked-out course source.
+/// The oracle compiles PlantNodeManager.Update VERBATIM from the frozen test-only course source.
 /// Only UA node storage, notification and locking plumbing are shimmed. No independently
 /// reimplemented stepping equation, checked-in golden, course binary or timer race is used.
 /// A .NET 11 SDK is required, and missing/unrecognizable course source is a hard failure.
@@ -284,7 +284,7 @@ public sealed class CourseMachineParityTests(ITestOutputHelper output)
         public Dictionary<string, double> InitialWater { get; }
         public CourseOracle()
         {
-            string source = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "OpcUaCourse", "UaCourse", "PlantNodeManager.cs"));
+            string source = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "IndustrialSim.Tests", "Fixtures", "LegacyPlantNodeManager.cs.txt"));
             string update = ExtractMethod(source, "private void Update(object? state)");
             int begin = source.IndexOf("foreach (var (name, initial)", StringComparison.Ordinal);
             int end = source.IndexOf("}) waterSignals.Add", begin, StringComparison.Ordinal);
@@ -350,7 +350,7 @@ public sealed class CourseMachineParityTests(ITestOutputHelper output)
         private static string ExtractMethod(string source, string signature)
         {
             int start = source.IndexOf(signature, StringComparison.Ordinal);
-            Assert.True(start >= 0, "Actual course Update method is missing.");
+            Assert.True(start >= 0, "Frozen course Update method is missing.");
             int brace = source.IndexOf('{', start), depth = 0;
             for (int i = brace; i < source.Length; i++)
             {
@@ -373,3 +373,4 @@ public sealed class CourseMachineParityTests(ITestOutputHelper output)
         }
     }
 }
+

@@ -7,6 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../ForgeScriptingLib/ForgeScriptingLib.csproj" />
-    <ProjectReference Include="../ConveyorSimLib/ConveyorSimLib.csproj" />
+    <ProjectReference Include="../ForgeHostLib/ForgeHostLib.csproj" />
   </ItemGroup>
 </Project>

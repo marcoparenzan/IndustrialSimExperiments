@@ -44,3 +44,6 @@ The current solution build reports three warnings: `NU1510` (`Microsoft.Extensio
 ## C# oracle archive (local tag)
 Local tag `forge-csharp-oracle` initially points to `142593917338a1201da998fa21f5c64d07620b0c` before moves. It will be advanced locally to the last models-containing tranche before removal; never pushed. Restore oracle physics from that tag, not from the production script host.
 
+
+ConveyorCs selection/factory alias removed in tranche2: use Conveyor and local forge-csharp-oracle for historical C# physics. Frozen test-only LegacyPlantNodeManager.cs.txt preserves original course equations; production never compiles that fixture. Full solution tests use -m:1 to avoid concurrent integration/certificate/CPU-heavy oracle interference.
+

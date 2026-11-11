@@ -15,8 +15,6 @@ public static class SimulationMachineFactory
 
         if (name.Equals("Conveyor", StringComparison.OrdinalIgnoreCase))
             return new ScriptedMachine(opsRoot, "conveyor", ScriptOptions(options));
-        if (name.Equals("ConveyorCs", StringComparison.OrdinalIgnoreCase))
-            return new ConveyorMachine(options);
         throw new InvalidOperationException($"Unknown machine module '{name}'.");
     }
 

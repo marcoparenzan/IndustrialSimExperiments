@@ -1,148 +1,115 @@
-using InductionMotorSimLib;
-using IndustrialSimLib;
-using VfdSimLib;
-
 namespace IndustrialSim.Tests;
 
 public sealed class VfdRegenerationTests
 {
     private const double Dt = 0.001;
 
-    private sealed class Rig
+    private static ScriptDeviceRig SpunUp(Action<ScriptDeviceRig>? configure = null)
     {
-        public VfdSettings VfdSettings { get; } = new() { Accel = 50 };
-        public VfdState VfdState { get; } = new();
-        public VfdInputs VfdInputs { get; } = new();
-        public VfdOutputs VfdOutputs { get; } = new();
-        public InductionMotorSettings MotorSettings { get; } = new() { ConstLoadTorque = 3 };
-        public InductionMotorState MotorState { get; } = new();
-        public InductionMotorInputs MotorInputs { get; } = new();
-        public InductionMotorOutputs MotorOutputs { get; } = new();
-        public SimState Sim { get; } = new((_, _) => { });
-        public double MaxBusVoltage { get; private set; }
-        public bool ChopperWasActive { get; private set; }
-        private Vfd vfd = null!;
-        private InductionMotor motor = null!;
-
-        public Rig Build()
-        {
-            VfdState.VdcNom.Set(Math.Sqrt(2) * VfdSettings.RatedVoltageLL);
-            VfdState.BusVoltage.Set(VfdState.VdcNom);
-            VfdState.HeatsinkTemp.Set(VfdSettings.AmbientTemp);
-            VfdInputs.SupplyVoltageLL.Set(400);
-            MotorState.VratedPhPh.Set(MotorSettings.RatedVoltageLL);
-            MotorState.Trated.Set(MotorSettings.RatedPower / (2 * Math.PI * MotorSettings.RatedSpeedRpm / 60));
-            vfd = new Vfd(VfdSettings, VfdState, VfdInputs, VfdOutputs);
-            motor = new InductionMotor(MotorSettings, MotorState, MotorInputs, MotorOutputs);
-            return this;
-        }
-
-        public void Run(double seconds)
-        {
-            for (int i = 0; i < (int)(seconds / Dt); i++)
-            {
-                Sim.Step(Dt);
-                vfd.Step(Dt, Sim);
-                MotorInputs.DriveFrequencyCmd.Set(VfdOutputs.OutputFrequency);
-                MotorInputs.DriveVoltageCmd.Set(VfdOutputs.OutputVoltage);
-                motor.Step(Dt, Sim);
-                VfdInputs.MotorCurrentFeedback.Set(MotorOutputs.PhaseCurrent);
-                VfdInputs.MotorPowerFeedback.Set(MotorOutputs.ShaftPowerW);
-                vfd.Step2(Dt, Sim);
-                MaxBusVoltage = Math.Max(MaxBusVoltage, VfdState.BusVoltage);
-                ChopperWasActive |= VfdState.BrakeChopperActive;
-            }
-        }
-    }
-
-    private static Rig SpunUp(Action<VfdSettings>? configure = null)
-    {
-        var rig = new Rig();
-        configure?.Invoke(rig.VfdSettings);
-        rig.Build();
-        rig.VfdState.TargetFrequency.Set(30);
-        rig.Run(3);
-        Assert.Equal(FaultCode.None, rig.Sim.ActiveTrip);   // the ramp-up itself must be clean
+        var rig = new ScriptDeviceRig();
+        rig.Setting("accelerationHzPerSecond", 50.0);
+        rig.Set(rig.Motor, "settings.constantLoadTorqueNm", 3.0);
+        configure?.Invoke(rig);
+        rig.State("targetFrequencyHz", 30.0);
+        rig.RunCoupled(3, Dt);
+        Assert.Equal("", rig.Trip); // the ramp-up itself must be clean
         return rig;
     }
 
     [Fact]
     public void Motor_RunningFasterThanTheDriveFrequency_GeneratesNegativeTorqueAndPower()
     {
-        var settings = new InductionMotorSettings();
-        var state = new InductionMotorState();
-        state.VratedPhPh.Set(400);
-        state.Trated.Set(settings.RatedPower / (2 * Math.PI * settings.RatedSpeedRpm / 60));
-        state.SpeedRpm.Set(900);
-        var inputs = new InductionMotorInputs();
-        inputs.DriveFrequencyCmd.Set(10);
-        inputs.DriveVoltageCmd.Set(80);
-        var outputs = new InductionMotorOutputs();
-
-        new InductionMotor(settings, state, inputs, outputs).Step(0.001, new SimState((_, _) => { }));
-
-        Assert.True(state.ElectTorque.Value < 0);
-        Assert.True(outputs.ShaftPowerW.Value < 0);
+        using var rig = new ScriptDeviceRig();
+        rig.Set(rig.Motor, "state.speedRpm", 900.0);
+        rig.Set(rig.Motor, "inputs.driveFrequencyHz", 10.0);
+        rig.Set(rig.Motor, "inputs.driveVoltageLL", 80.0);
+        rig.MotorStep(Dt);
+        Assert.True(ScriptDeviceRig.Number(rig.Motor, "state.electromagneticTorqueNm") < 0);
+        Assert.True(ScriptDeviceRig.Number(rig.Motor, "outputs.shaftPowerW") < 0);
     }
 
     [Fact]
     public void Motor_WithPositiveSlip_StillProducesPositivePower()
     {
-        var settings = new InductionMotorSettings();
-        var state = new InductionMotorState();
-        state.VratedPhPh.Set(400);
-        state.Trated.Set(settings.RatedPower / (2 * Math.PI * settings.RatedSpeedRpm / 60));
-        state.SpeedRpm.Set(600);
-        var inputs = new InductionMotorInputs();
-        inputs.DriveFrequencyCmd.Set(30);
-        inputs.DriveVoltageCmd.Set(240);
-        var outputs = new InductionMotorOutputs();
-
-        new InductionMotor(settings, state, inputs, outputs).Step(0.001, new SimState((_, _) => { }));
-
-        Assert.True(state.ElectTorque.Value > 0);
-        Assert.True(outputs.ShaftPowerW.Value > 0);
+        using var rig = new ScriptDeviceRig();
+        rig.Set(rig.Motor, "state.speedRpm", 600.0);
+        rig.Set(rig.Motor, "inputs.driveFrequencyHz", 30.0);
+        rig.Set(rig.Motor, "inputs.driveVoltageLL", 240.0);
+        rig.MotorStep(Dt);
+        Assert.True(ScriptDeviceRig.Number(rig.Motor, "state.electromagneticTorqueNm") > 0);
+        Assert.True(ScriptDeviceRig.Number(rig.Motor, "outputs.shaftPowerW") > 0);
     }
 
     [Fact]
     public void GentleDeceleration_DoesNotTripAndDoesNotNeedTheChopper()
     {
-        var rig = SpunUp();
-        rig.VfdState.TargetFrequency.Set(0);
-        rig.Run(5);
-        Assert.Equal(FaultCode.None, rig.Sim.ActiveTrip);
+        using var rig = SpunUp();
+        rig.State("targetFrequencyHz", 0.0);
+        rig.RunCoupled(5, Dt);
+        Assert.Equal("", rig.Trip);
         Assert.False(rig.ChopperWasActive);
     }
 
     [Fact]
     public void FastDeceleration_WithoutBrakingResistor_TripsOnOverVoltage()
     {
-        var rig = SpunUp(s => s.Decel = 300);
-        rig.VfdState.TargetFrequency.Set(0);
-        rig.Run(1);
-        Assert.Equal(VfdFaultCode.OverVoltage, rig.Sim.ActiveTrip);
+        using var rig = SpunUp(r => r.Setting("decelerationHzPerSecond", 300.0));
+        rig.State("targetFrequencyHz", 0.0);
+        rig.RunCoupled(1, Dt);
+        Assert.Equal("OverVoltage", rig.Trip);
         Assert.False(rig.ChopperWasActive);
     }
 
     [Fact]
     public void FastDeceleration_WithBrakingResistor_RidesThroughWithTheChopper()
     {
-        var rig = SpunUp(s => { s.Decel = 300; s.BrakingResistorOhms = 40; });
-        rig.VfdState.TargetFrequency.Set(0);
-        rig.Run(1);
-        Assert.Equal(FaultCode.None, rig.Sim.ActiveTrip);
+        using var rig = SpunUp(r => { r.Setting("decelerationHzPerSecond", 300.0); r.Setting("brakingResistorOhms", 40.0); });
+        rig.State("targetFrequencyHz", 0.0);
+        rig.RunCoupled(1, Dt);
+        Assert.Equal("", rig.Trip);
         Assert.True(rig.ChopperWasActive);
-        Assert.True(rig.MaxBusVoltage < rig.VfdSettings.OverVoltPUNomDC * rig.VfdState.VdcNom.Value);
+        Assert.True(rig.MaxBusVoltage < ScriptDeviceRig.Number(rig.Vfd, "settings.overVoltageNominalDcPU") * rig.StateNumber("nominalBusVoltageV"));
     }
 
     [Fact]
     public void BrakeChopper_SwitchesOffAgainOnceTheEnergyIsDissipated()
     {
-        var rig = SpunUp(s => { s.Decel = 300; s.BrakingResistorOhms = 40; });
-        rig.VfdState.TargetFrequency.Set(0);
-        rig.Run(3);
-        Assert.False(rig.VfdState.BrakeChopperActive.Value);
-        Assert.Equal(0, rig.VfdState.BrakingPowerW.Value, 6);
-        Assert.True(rig.VfdState.BusVoltage.Value < 1.1 * rig.VfdState.VdcNom.Value);
+        using var rig = SpunUp(r => { r.Setting("decelerationHzPerSecond", 300.0); r.Setting("brakingResistorOhms", 40.0); });
+        rig.State("targetFrequencyHz", 0.0);
+        rig.RunCoupled(3, Dt);
+        Assert.True(rig.ChopperWasActive); // verifies this is switch-off, not a chopper that never fired
+        Assert.False(ScriptDeviceRig.Boolean(rig.Vfd, "state.brakeChopperActive"));
+        Assert.Equal(0, rig.StateNumber("brakingPowerW"), 6);
+        Assert.True(rig.StateNumber("busVoltageV") < 1.1 * rig.StateNumber("nominalBusVoltageV"));
+    }
+
+    [Fact]
+    public void Thermal_ConductionLossHeatsTheDrive_AndStoppedDriveCools()
+    {
+        using var rig = new ScriptDeviceRig();
+        rig.Setting("accelerationHzPerSecond", 1000.0);
+        rig.State("targetFrequencyHz", 25.0);
+        rig.Input("motorCurrentFeedbackA", 15.0);
+        rig.Tick(dt: 0.1);
+        // 228 V * 15 A * .02 / 25 degC/W * .1 s = .2736 degC at ambient.
+        Assert.Equal(25.2736, rig.StateNumber("heatsinkTemperatureC"), 6);
+        rig.State("anomalies.groundFault", true);
+        rig.Control(0.1); // stopped control branch cools with zero losses
+        Assert.Equal(25.272916, rig.StateNumber("heatsinkTemperatureC"), 6);
+    }
+
+    [Fact]
+    public void Thermal_OverTemperatureTripsAndLatchesFaultRelay()
+    {
+        using var rig = new ScriptDeviceRig();
+        rig.State("heatsinkTemperatureC", 86.0);
+        rig.Tick();
+        Assert.Equal("OverTemp", rig.Trip);
+        Assert.True(rig.OutputBool("faultRelay"));
+        Assert.False(rig.OutputBool("runningRelay"));
+        rig.State("heatsinkTemperatureC", 25.0);
+        rig.Tick();
+        Assert.Equal("OverTemp", rig.Trip);
+        Assert.Equal(0, rig.OutputNumber("outputFrequencyHz"), 6);
     }
 }

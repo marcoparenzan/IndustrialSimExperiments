@@ -1,5 +1,5 @@
 using System.Reflection;
-using ConveyorSimLib;
+
 using ForgeScriptingLib;
 using ForgeSimulationLib.Cli;
 using Microsoft.Extensions.Configuration;
@@ -53,32 +53,29 @@ public sealed class SimulationContractsTests
     }
 
     [Fact]
-    public async Task RuntimeResolvesDefaultOpsBesideExecutableAndRetainsConveyorCsAlias()
+    public async Task RuntimeResolvesDefaultOpsBesideExecutableAndRejectsRemovedAlias()
     {
         var config = SimulationConfiguration.AddDefaults(new ConfigurationManager());
         await using var host = ForgeSimRuntime.Create(config, []);
         Assert.Equal("Conveyor", host.SelectedMachine);
-        Assert.Contains("ConveyorCs", host.AvailableMachines);
+        Assert.DoesNotContain("ConveyorCs", host.AvailableMachines);
         Assert.Empty(host.EnabledProtocols);
         await host.StartAsync();
         Assert.Equal(SimulationHostState.Running, host.State);
         await host.StopAsync();
-        await host.SelectAsync("ConveyorCs");
-        await host.StartAsync();
-        Assert.Equal(SimulationHostState.Running, host.State);
-        await host.StopAsync();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => host.SelectAsync("ConveyorCs"));
     }
 
     [Fact]
-    public void FactoryUsesHostOptionsForBothModels()
+    public void FactoryUsesHostOptionsForScriptAndRejectsRemovedAlias()
     {
         Assert.Equal("ForgeHostLib", typeof(ConveyorOptions).Namespace);
         string root = Path.Combine(AppContext.BaseDirectory, "ops");
         var options = new ConveyorOptions { SegmentCount = 1, TargetFrequencyHz = 20 };
         using var script = (ScriptedMachine)SimulationMachineFactory.Create("conveyor", root, options);
-        var model = Assert.IsType<ConveyorMachine>(SimulationMachineFactory.Create("ConveyorCs", root, options));
-        for (int tick = 0; tick < 100; tick++) { script.Step(0.01); model.Step(0.01); }
-        Assert.Equal(model.SimulationTime, script.SimulationTime, 12);
+        Assert.Throws<InvalidOperationException>(() => SimulationMachineFactory.Create("ConveyorCs", root, options));
+        for (int tick = 0; tick < 100; tick++) { script.Step(0.01); }
+        Assert.Equal(1.0, script.SimulationTime, 12);
         Assert.Equal(20.0, script.Tags.Single(t => t.Path.EndsWith(".Vfd.TargetFrequency")).Value);
         Assert.Throws<InvalidOperationException>(() => SimulationMachineFactory.Create("missing", root, options));
     }
@@ -96,3 +93,4 @@ public sealed class SimulationContractsTests
         Assert.False(new SimulationSettings { CommandsEnabled = "invalid" }.Validate().Successful);
     }
 }
+

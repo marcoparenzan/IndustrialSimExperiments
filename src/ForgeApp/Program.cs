@@ -6,6 +6,7 @@ using ForgeScreensLib;
 using ForgeSimulationLib.Cli;
 using Spectre.Console.Cli;
 
+if (args.FirstOrDefault() == "scripts") return ForgeScriptingTools.ScriptTools.Run(args.Skip(1).ToArray());
 if (args.FirstOrDefault() == "sim")
     return await new CommandApp<SimulationCommand>().RunAsync(args.Skip(1).ToArray());
 if (args.FirstOrDefault() == "course")

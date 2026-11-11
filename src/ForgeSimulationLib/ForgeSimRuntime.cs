@@ -22,7 +22,7 @@ public static class ForgeSimRuntime
 
         var registry = new MachineRegistry(
             opsRoot,
-            [new MachineRegistration("ConveyorCs", () => new ConveyorMachine(options))],
+            [],
             folder => folder.Equals("conveyor", StringComparison.OrdinalIgnoreCase)
                 ? SimulationMachineFactory.Create("Conveyor", opsRoot, options)
                 : new ScriptedMachine(opsRoot, folder));
