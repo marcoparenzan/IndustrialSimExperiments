@@ -1,4 +1,4 @@
-using ForgeHostLib;
+using SimHostLib;
 using IndustrialSimLib;
 
 namespace IndustrialSim.Tests;

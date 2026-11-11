@@ -1,6 +1,6 @@
 # The Conveyor machine
 
-What `ForgeSimApp` simulates by default: a belt conveyor built from independently-driven segments, carrying packages, fed by a shared grid supply. This document is the deep dive — architecture, physics, configuration, and the tags it exposes. For the surrounding host/protocol architecture see [README.md](README.md); for how to add a *new* machine module see [EXTENDING.md](EXTENDING.md).
+What `SimApp` simulates by default: a belt conveyor built from independently-driven segments, carrying packages, fed by a shared grid supply. This document is the deep dive — architecture, physics, configuration, and the tags it exposes. For the surrounding host/protocol architecture see [README.md](README.md); for how to add a *new* machine module see [EXTENDING.md](EXTENDING.md).
 
 ## The physical picture
 
@@ -109,10 +109,10 @@ If you want to actually exercise a trip: with default settings the conveyor runs
 ## Running it
 
 ```bash
-dotnet run --project src/ForgeApp -- run                               # scripted Conveyor (default)
-dotnet run --project src/ForgeApp -- run --machine ConveyorCs       # temporary C# oracle
+dotnet run --project src/SimApp -- run                               # scripted Conveyor (default)
+dotnet run --project src/SimApp -- run --machine ConveyorCs       # temporary C# oracle
 ```
 
-See [README.md](README.md#running-forgesimapp) for the full set of `--protocols`/`--speed-factor`/etc. options, and [FORGE-DATA-GATEWAY.md](FORGE-DATA-GATEWAY.md) for polling these tags over OPC UA and republishing them to MQTT.
+See [README.md](README.md#running-simapp) for the full set of `--protocols`/`--speed-factor`/etc. options, and [SIM-DATA-GATEWAY.md](SIM-DATA-GATEWAY.md) for polling these tags over OPC UA and republishing them to MQTT.
 
 

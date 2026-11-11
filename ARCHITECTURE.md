@@ -4,16 +4,16 @@
 
 | Module | Responsibility |
 |---|---|
-| `ForgeApp` | Single product entry point, Blazor Server studio, Course UI, Files and Query |
-| `ForgeSimulationLib` | Simulation CLI/settings, embedded defaults, runtime/factory/worker |
-| `ForgeHostLib` | Machine registry, ordered dispatcher, lifecycle/snapshot, ConveyorOptions |
-| `ForgeScriptingLib` | Interpreter abstraction, MatSharp wrapper, ScriptedMachine descriptor binding |
+| `SimApp` | Single product entry point, Blazor Server studio, Course UI, Files and Query |
+| `SimulationLib` | Simulation CLI/settings, embedded defaults, runtime/factory/worker |
+| `SimHostLib` | Machine registry, ordered dispatcher, lifecycle/snapshot, ConveyorOptions |
+| `SimScriptingLib` | Interpreter abstraction, MatSharp wrapper, ScriptedMachine descriptor binding |
 | `IndustrialSimLib` | Tags, command descriptors/validation and shared interfaces/helpers |
 | `OpcUaServerLib` | Shared model-provider hosting and generic simulator address space |
 | `UaCourse` | Explicit CourseCommands API, script plant coordinator, readable course SDK model/types/events |
-| `ForgeScreensLib` | Shared Synoptic, local/OPC UA signal sources, screen catalog, Tailwind theme |
-| `ForgeGatewayLib` / `ForgeDataGatewayCore` | Gateway pages/lifecycle and protocol-independent sampler/UNS publisher |
-| `ForgeScriptingTools` | Script-only benchmark and golden check; callable through `sim scripts` |
+| `SimScreensLib` | Shared Synoptic, local/OPC UA signal sources, screen catalog, Tailwind theme |
+| `SimGatewayLib` / `SimDataGatewayCore` | Gateway pages/lifecycle and protocol-independent sampler/UNS publisher |
+| `SimScriptingTools` | Script-only benchmark and golden check; callable through `sim scripts` |
 
 ## Physics and state ownership
 
@@ -35,5 +35,5 @@ Course Run invokes only whitelisted lab names through ArgumentList, captures out
 
 Source is under `src/`; scripts/configuration/tooling under `ops/`. Builds and test outputs are external. Tailwind runs before static asset discovery; compiled sim.css is untracked. Configuration migration preserves existing gateway JSON. Scripting tool benchmark measures 1500 ticks at dt0.01 with mean<=2ms/p95<=4ms; check-golden never generates or overwrites fixtures.
 
-The local `forge-csharp-oracle` tag archives the last models-containing commit (SHA in OPENPOINTS). It is not pushed. Runtime parity rigs/generation are no longer product code; golden fixtures and frozen test oracle remain. Future engine adapters (`.py`, `.csx`), sandbox restrictions, keep-state reload and typed VFD are roadmap items, not implemented features.
+The local `sim-csharp-oracle` tag archives the last models-containing commit (SHA in OPENPOINTS). It is not pushed. Runtime parity rigs/generation are no longer product code; golden fixtures and frozen test oracle remain. Future engine adapters (`.py`, `.csx`), sandbox restrictions, keep-state reload and typed VFD are roadmap items, not implemented features.
 

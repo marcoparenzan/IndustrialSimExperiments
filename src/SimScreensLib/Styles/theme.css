@@ -1,0 +1,11 @@
+@theme {
+    --color-sim-bg: #020617;
+    --color-sim-surface: #0f172a;
+    --color-sim-panel: #1e293b;
+    --color-sim-line: #334155;
+    --color-sim-text: #e2e8f0;
+    --color-sim-muted: #94a3b8;
+    --color-sim-accent: #38bdf8;
+    --color-sim-success: #34d399;
+    --color-sim-warning: #fbbf24;
+}

@@ -6,16 +6,16 @@ Locate a component and a machine under `ops/`, explain the step boundary, distin
 
 ## Concepts
 
-[ScriptedMachine](../../../src/ForgeScriptingLib/ScriptedMachine.cs) loads descriptors and function handles. Commands and writes are queued; the next Step commits them on the simulation thread. The script owns equations, while the host owns scheduling, validation, snapshots and protocols. Reactor/Water use a 500 ms course clock; Conveyor uses the configured simulation step.
+[ScriptedMachine](../../../src/SimScriptingLib/ScriptedMachine.cs) loads descriptors and function handles. Commands and writes are queued; the next Step commits them on the simulation thread. The script owns equations, while the host owns scheduling, validation, snapshots and protocols. Reactor/Water use a 500 ms course clock; Conveyor uses the configured simulation step.
 
 ## Guided commands
 
 ```powershell
-dotnet run --project src/ForgeApp -- course list
-dotnet run --project src/ForgeApp -- studio
+dotnet run --project src/SimApp -- course list
+dotnet run --project src/SimApp -- studio
 ```
 
-Open `/course/20`, follow Machines → Conveyor → Apply → Start with OPC UA enabled, then press **Run forgesim**. This is the same fixed client lab used by lesson 19, not a new unverified command. Open Files and choose `components/vfd/vfd.m`.
+Open `/course/20`, follow Machines → Conveyor → Apply → Start with OPC UA enabled, then press **Run sim**. This is the same fixed client lab used by lesson 19, not a new unverified command. Open Files and choose `components/vfd/vfd.m`.
 
 ## Guided code and live edit
 

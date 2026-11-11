@@ -4,8 +4,8 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
-using ForgeScreensLib;
-using ForgeScriptingLib;
+using SimScreensLib;
+using SimScriptingLib;
 using IndustrialSimLib;
 using Xunit;
 using Xunit.Abstractions;
@@ -205,7 +205,7 @@ public sealed class CourseMachineParityTests(ITestOutputHelper output)
         foreach (var command in screen.Commands) Assert.Contains(machine.Commands, c => c.Name == command.Method && c.Parameters.Count == 0);
         var svg = XDocument.Load(Path.Combine(OpsRoot(), "machines", name, "hmi", name + ".svg"));
         Assert.Equal("svg", svg.Root!.Name.LocalName);
-        Assert.Equal(File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "ForgeScreensLib", "wwwroot", "screens", name + ".svg")).Replace("\r\n", "\n").Trim(),
+        Assert.Equal(File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "SimScreensLib", "wwwroot", "screens", name + ".svg")).Replace("\r\n", "\n").Trim(),
             File.ReadAllText(Path.Combine(OpsRoot(), "machines", name, "hmi", name + ".svg")).Replace("\r\n", "\n").Trim());
     }
 

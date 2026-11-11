@@ -7,7 +7,7 @@ Current behavior is in [README](../README.md), [usage](../USAGE.md), [architectu
 - Scripted Conveyor, Reactor and Water, local HMIs and safe-by-default command dispatch.
 - Shared OPC UA provider library; independent simulator None and course SignAndEncrypt server configurations. Single-server combined hosting was deliberately dropped.
 - In-process gateway, configuration/browse/live-tag pages, external state and guarded Course Run controls.
-- C# device implementations and legacy course physics removed after script assertions, golden traces and compatibility gates. The final models-containing commit remains in local `forge-csharp-oracle`; generation from that oracle is archived.
+- C# device implementations and legacy course physics removed after script assertions, golden traces and compatibility gates. The final models-containing commit remains in local `sim-csharp-oracle`; generation from that oracle is archived.
 - Script-only benchmark/check-golden tooling and frozen test-only course oracle. No production rollback engine or `ConveyorCs` alias.
 
 ## Next design work — not implemented

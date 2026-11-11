@@ -1,11 +1,11 @@
 # Modular synoptics and the Blazor lifecycle
 
-> **Sim course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/ForgeApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantNodeManager.cs` contains the readable SDK address-space construction; physical stepping belongs to the scripts. The production `PlantServer`/`--legacy` path is removed; historical C# physics is archived in local tag `forge-csharp-oracle`. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `forgesim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+> **Sim course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/SimApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantNodeManager.cs` contains the readable SDK address-space construction; physical stepping belongs to the scripts. The production `PlantServer`/`--legacy` path is removed; historical C# physics is archived in local tag `sim-csharp-oracle`. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `sim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
 
 ## Runnable baseline and optional retained web
 
 ```powershell
-dotnet run --project src/ForgeApp -- course client subscribe
+dotnet run --project src/SimApp -- course client subscribe
 ```
 
 Run this against the Sim course server before adding a browser. For the **optional retained legacy-web** exercise only, start the separate web process:
@@ -38,7 +38,7 @@ The snapshot is shared among users: in the first version there is no isolation o
 
 ## Goals and lab
 
-Estimated time: 120 minutes. Follow [UaConnection.cs](../../../src/OpcUaCourse/UaCourse.Web/Services/UaConnection.cs), [ScreenCatalog.cs](../../../src/ForgeScreensLib/ScreenCatalog.cs) and [Dashboard.razor](../../../src/OpcUaCourse/UaCourse.Web/Components/Pages/Dashboard.razor). You must be able to add a synoptic without duplicating the protocol and to tell the lifecycle of the circuit from that of the UA session.
+Estimated time: 120 minutes. Follow [UaConnection.cs](../../../src/OpcUaCourse/UaCourse.Web/Services/UaConnection.cs), [ScreenCatalog.cs](../../../src/SimScreensLib/ScreenCatalog.cs) and [Dashboard.razor](../../../src/OpcUaCourse/UaCourse.Web/Components/Pages/Dashboard.razor). You must be able to add a synoptic without duplicating the protocol and to tell the lifecycle of the circuit from that of the UA session.
 
 ## The complete path of a label
 

@@ -1,6 +1,6 @@
 # Address space, references and namespaces
 
-> **Sim course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/ForgeApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantNodeManager.cs` contains the readable SDK address-space construction; physical stepping belongs to the scripts. The production `PlantServer`/`--legacy` path is removed; historical C# physics is archived in local tag `forge-csharp-oracle`. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `forgesim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+> **Sim course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/SimApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantNodeManager.cs` contains the readable SDK address-space construction; physical stepping belongs to the scripts. The production `PlantServer`/`--legacy` path is removed; historical C# physics is archived in local tag `sim-csharp-oracle`. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `sim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
 
 ## Concepts
 
@@ -27,8 +27,8 @@ A graph can have several parents and cycles. Do not assume that Browse returns a
 Estimated time: 90 minutes. You will learn to read a graph of nodes, handle pagination and resolve relative paths. Labs: [RunBrowse.cs](../../../src/OpcUaCourse/UaCourse/Labs/RunBrowse.cs) and [RunPaths.cs](../../../src/OpcUaCourse/UaCourse/Labs/RunPaths.cs).
 
 ```powershell
-dotnet run --project src/ForgeApp -- course client browse
-dotnet run --project src/ForgeApp -- course client paths
+dotnet run --project src/SimApp -- course client browse
+dotnet run --project src/SimApp -- course client paths
 ```
 
 ## Identity, name and presentation

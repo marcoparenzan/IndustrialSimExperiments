@@ -9,8 +9,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../../OpcUaServerLib/OpcUaServerLib.csproj" />
-    <ProjectReference Include="../../ForgeHostLib/ForgeHostLib.csproj" />
-    <ProjectReference Include="../../ForgeScriptingLib/ForgeScriptingLib.csproj" />
+    <ProjectReference Include="../../SimHostLib/SimHostLib.csproj" />
+    <ProjectReference Include="../../SimScriptingLib/SimScriptingLib.csproj" />
     <PackageReference Include="OPCFoundation.NetStandard.Opc.Ua" Version="1.5.376.244" />
   </ItemGroup>
 

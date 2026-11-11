@@ -1,5 +1,5 @@
-using ForgeHostLib;
-using ForgeScreensLib;
+using SimHostLib;
+using SimScreensLib;
 using IndustrialSimLib;
 using Opc.Ua;
 
@@ -8,13 +8,13 @@ namespace IndustrialSim.Tests;
 public sealed class ScreenCatalogTests
 {
     [Fact]
-    public void SharedTailwindAssetContainsTheForgeTheme()
+    public void SharedTailwindAssetContainsTheSimTheme()
     {
         string repository = Directory.GetParent(ConveyorScriptContractTests.OpsRoot())!.FullName;
-        string css = File.ReadAllText(Path.Combine(repository, "src", "ForgeScreensLib", "wwwroot", "forge.css"));
+        string css = File.ReadAllText(Path.Combine(repository, "src", "SimScreensLib", "wwwroot", "sim.css"));
 
         Assert.Contains("tailwindcss v4.3.3", css);
-        Assert.Contains("--color-forge-accent", css);
+        Assert.Contains("--color-sim-accent", css);
         Assert.Contains(".app-frame", css);
     }
 

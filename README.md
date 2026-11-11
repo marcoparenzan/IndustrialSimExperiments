@@ -7,9 +7,9 @@ Sim is a .NET 11 application that hosts industrial machine simulations, local HM
 Requirements: .NET 11 SDK, the configured local NuGet feed containing `MatSharp.Interpreter 0.1.1-net11-preview.3`, and the untracked Tailwind executable at `ops/tools/tailwindcss.exe` for UI CSS generation. No npm is required.
 
 ```powershell
-dotnet build src/ForgeIndustrial.slnx -c Release
-dotnet test src/ForgeIndustrial.slnx -c Release --no-build -m:1
-dotnet run --project src/ForgeApp -- studio
+dotnet build src/IndustrialSim.slnx -c Release
+dotnet test src/IndustrialSim.slnx -c Release --no-build -m:1
+dotnet run --project src/SimApp -- studio
 ```
 
 Open **http://localhost:5090**. Select Conveyor, Reactor or Water in Machines, Apply and Start. Use `/hmi` for the first screen. The Course area `/course` foregrounds 21 lessons and guarded Run buttons; `/gateway` configures OPC UA sampling and MQTT publication. `/files` edits and validates existing ops scripts; `/query` browses the simulator through a real OPC UA client.
@@ -17,11 +17,11 @@ Open **http://localhost:5090**. Select Conveyor, Reactor or Water in Machines, A
 ## One entry point, independent protocol policies
 
 ```powershell
-dotnet run --project src/ForgeApp -- run --machine Conveyor --protocols OpcUa --duration 5
-dotnet run --project src/ForgeApp -- course list
-dotnet run --project src/ForgeApp -- course verify
-dotnet run --project src/ForgeApp -- scripts check-golden ops
-dotnet run --no-build -c Release --project src/ForgeApp -- scripts benchmark ops 5
+dotnet run --project src/SimApp -- run --machine Conveyor --protocols OpcUa --duration 5
+dotnet run --project src/SimApp -- course list
+dotnet run --project src/SimApp -- course verify
+dotnet run --project src/SimApp -- scripts check-golden ops
+dotnet run --no-build -c Release --project src/SimApp -- scripts benchmark ops 5
 ```
 
 - `studio`: loopback web UI on 5090; machine protocols start when selected.
@@ -38,7 +38,7 @@ The simulator uses local-demo OPC UA on 4840; the course uses a separate **SignA
 
 Build outputs are external via `Directory.Build.props`. Gateway state defaults to `%LOCALAPPDATA%\Sim\gateway-config.json`; certificate/NodeSet artifacts use `UACOURSE_ARTIFACTS_ROOT` or `%LOCALAPPDATA%\UaCourse`. Generated CSS is ignored and rebuilt before static asset discovery.
 
-The local tag `forge-csharp-oracle` preserves the last C#-models commit; `ConveyorCs`, `--legacy` and C# golden generation are removed from active commands. See [open points](docs/OPENPOINTS.md) for the SHA. UaCourse.Web and the independent DynamicClient remain for recipe/event/recovery teaching and compatibility checks.
+The local tag `sim-csharp-oracle` preserves the last C#-models commit; `ConveyorCs`, `--legacy` and C# golden generation are removed from active commands. See [open points](docs/OPENPOINTS.md) for the SHA. UaCourse.Web and the independent DynamicClient remain for recipe/event/recovery teaching and compatibility checks.
 
 ## Documentation
 
@@ -46,7 +46,7 @@ The local tag `forge-csharp-oracle` preserves the last C#-models commit; `Convey
 - [ARCHITECTURE.md](ARCHITECTURE.md): host, dispatcher, providers, scripts and security.
 - [Ops authoring](ops/README.md): components, machines, HMIs and commands.
 - [Course](docs/opcua-course/README.md): 21 lessons and runnable experiments.
-- [Conveyor](CONVEYOR.md), [VFD](docs/vfd/VFD.md), [gateway](FORGE-DATA-GATEWAY.md): domain references.
+- [Conveyor](CONVEYOR.md), [VFD](docs/vfd/VFD.md), [gateway](SIM-DATA-GATEWAY.md): domain references.
 - [Roadmap](docs/ROADMAP.md): sandbox, typed VFD, other languages and retained legacy-web gaps.
 
 

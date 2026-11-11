@@ -14,11 +14,11 @@ See [roadmap](ROADMAP.md) for future work and [course open points](opcua-course/
 
 ## C# oracle archive
 
-The local tag **`forge-csharp-oracle`** points to **`5b3b8c2bc62b1976653a9981de6c1312ef7fe4e0`**, the last models-containing commit before removal. It has not been pushed. Recover historical C# physics and old generator code from the tag and its ancestry, not from the active host.
+The local tag **`sim-csharp-oracle`** points to **`5b3b8c2bc62b1976653a9981de6c1312ef7fe4e0`**, the last models-containing commit before removal. It has not been pushed. Recover historical C# physics and old generator code from the tag and its ancestry, not from the active host.
 
 `ConveyorCs`, the course `--legacy` path, production C# parity rigs and C# golden generation are removed. Existing three CSV traces retain their original tolerances. The frozen **test-only** `src/IndustrialSim.Tests/Fixtures/LegacyPlantNodeManager.cs.txt` preserves the old course equations for its 3×800-tick, 1e-10 parity gate and nine mutation checks; production does not compile the fixture.
 
-Current `ForgeScriptingTools` supports script-only `benchmark` and read-only `check-golden`, also exposed through `sim scripts`. It never generates or overwrites reference traces.
+Current `SimScriptingTools` supports script-only `benchmark` and read-only `check-golden`, also exposed through `sim scripts`. It never generates or overwrites reference traces.
 
 ## Evidence boundaries
 
@@ -32,3 +32,7 @@ Build logs retain package advisory warnings for the test-only AngleSharp/bUnit c
 
 Third-party VFD infographics remain local/git-ignored with their provenance in `docs/images/vfd/SOURCES.md`; no decision to delete or republish them was made. The original external `D:\Dev\2026\IoTHub\OpcUaExperiments` folder and `LICENSE.txt` are untouched. `.ralfai/` and `PROMPTS.md` are not included in implementation commits.
 
+
+## Historical tag preservation after rename
+
+The original local tag `forge-csharp-oracle` is unchanged. The second local tag `sim-csharp-oracle` points to the identical commit `5b3b8c2bc62b1976653a9981de6c1312ef7fe4e0`. Neither tag was pushed; history was not rewritten. The old word appears here only to identify recoverable history.

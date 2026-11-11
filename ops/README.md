@@ -21,27 +21,27 @@ Files permits existing UTF-8 `.m`, `.json`, `.svg`, `.md` files, up to 1 MiB. It
 Keep `ops/tests/golden/default.csv`, `braked-stop.csv` and `unbraked-stop.csv`. They were recorded from the archived C# conveyor oracle. Checks load the scripts only, with original absolute 1e-12 / relative 1e-6 tolerances. Current tooling never regenerates or overwrites fixtures.
 
 ```powershell
-dotnet run --project src/ForgeApp -- scripts check-golden ops
+dotnet run --project src/SimApp -- scripts check-golden ops
 ```
 
-The historical C# code and old golden-generation command are recoverable from local tag `forge-csharp-oracle`; its exact SHA is recorded in [OPENPOINTS](../docs/OPENPOINTS.md). `ConveyorCs`, `--legacy`, and active C#-oracle generation/parity commands are removed. Expanded script assertions cover terminals, all multi-step selections, analog calibration, relays/AFM, four anomalies and ResetFault; converted tests preserve thermal, braking and regeneration behavior.
+The historical C# code and old golden-generation command are recoverable from local tag `sim-csharp-oracle`; its exact SHA is recorded in [OPENPOINTS](../docs/OPENPOINTS.md). `ConveyorCs`, `--legacy`, and active C#-oracle generation/parity commands are removed. Expanded script assertions cover terminals, all multi-step selections, analog calibration, relays/AFM, four anomalies and ResetFault; converted tests preserve thermal, braking and regeneration behavior.
 
 ## Performance guard
 
 Build Release first, then run fresh processes without concurrent build/test load:
 
 ```powershell
-dotnet build src/ForgeIndustrial.slnx -c Release
-dotnet run --no-build -c Release --project src/ForgeApp -- scripts benchmark ops 1
-dotnet run --no-build -c Release --project src/ForgeApp -- scripts benchmark ops 5
+dotnet build src/IndustrialSim.slnx -c Release
+dotnet run --no-build -c Release --project src/SimApp -- scripts benchmark ops 1
+dotnet run --no-build -c Release --project src/SimApp -- scripts benchmark ops 5
 ```
 
-The script-only tool measures 1500 ticks at dt 0.01. The machine-dependent gate is mean ≤ 2 ms/tick and p95 ≤ 4 ms/tick; also record maximum, load time, allocations and collections. Run three fresh 5-segment processes when validating a performance change. The independent `ForgeScriptingTools` command remains available as `benchmark` or `check-golden`, not generation.
+The script-only tool measures 1500 ticks at dt 0.01. The machine-dependent gate is mean ≤ 2 ms/tick and p95 ≤ 4 ms/tick; also record maximum, load time, allocations and collections. Run three fresh 5-segment processes when validating a performance change. The independent `SimScriptingTools` command remains available as `benchmark` or `check-golden`, not generation.
 
 ## Operational files
 
 - `gateway/example-config.json`: migration-safe example; real gateway state defaults to `%LOCALAPPDATA%\Sim\gateway-config.json`.
-- `tools/tailwindcss.exe`: untracked standalone CSS tool. Builds generate ignored `src/ForgeScreensLib/wwwroot/sim.css` before asset discovery.
+- `tools/tailwindcss.exe`: untracked standalone CSS tool. Builds generate ignored `src/SimScreensLib/wwwroot/sim.css` before asset discovery.
 - `check-links.ps1`: local Markdown file-link check; external URLs and fragment anchors are not checked.
 
 See [USAGE](../USAGE.md) for executable commands, deployment root resolution, ports and configuration overrides. Other interpreter languages and keep-state reload are roadmap items, not active capabilities.

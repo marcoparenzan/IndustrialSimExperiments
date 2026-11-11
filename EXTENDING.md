@@ -8,7 +8,7 @@ Keep physical equations in scripts and orchestration, validation and protocol en
 2. Make state transitions deterministic from supplied inputs and dt. Keep constants in named settings; do not hide them in positional vectors. File/network/clock access is not part of a physical phase's contract.
 3. Compose the component in a machine script and explicitly order feed-forward and feedback phases. Conveyor performs drive control, motor integration and drive DC-link/current feedback in separate ordered passes.
 4. Declare tag types, units, ranges, access, sources and descriptions. Declare command argument/output metadata. Writes and calls must pass validation and be committed on the simulation thread, not in network callbacks.
-5. Add script-only numerical and transition assertions. Keep the existing three Conveyor goldens and their tolerances; do not overwrite them to make a failing change pass. Historical C# models are in local `forge-csharp-oracle`, not active production projects.
+5. Add script-only numerical and transition assertions. Keep the existing three Conveyor goldens and their tolerances; do not overwrite them to make a failing change pass. Historical C# models are in local `sim-csharp-oracle`, not active production projects.
 
 Passive entities such as packages can use named script data without a separate scheduler. Their owning machine decides load and motion; a C# physical-device project is not required.
 

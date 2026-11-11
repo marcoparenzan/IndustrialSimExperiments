@@ -1,4 +1,4 @@
-using ForgeScriptingLib;
+using SimScriptingLib;
 using IndustrialSimLib;
 using Opc.Ua;
 using UaCourse;

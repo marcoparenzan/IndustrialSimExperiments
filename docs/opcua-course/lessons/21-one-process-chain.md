@@ -17,27 +17,27 @@ The course provider uses its own secure server instance on 4841. Sharing the pro
 ## Guided Studio experiment
 
 ```powershell
-dotnet run --project src/ForgeApp -- studio
+dotnet run --project src/SimApp -- studio
 ```
 
 Select Conveyor, enable OPC UA and MQTT (demo broker on 1883), Apply and Start. Open `/gateway`, create the local studio source, then Start the gateway. Inspect Tags: OutputFrequency about 30, quality Good, timestamps refreshing. `/hmi/vfd` reads the local snapshot, whereas the gateway samples OPC UA; it is not a direct script-to-MQTT shortcut.
 
-Open `/course/21` and press **Run forgesim** after starting Conveyor. Stop from the HMI hotspot: the frequency ramps to zero, then Running relay turns OFF. Start again. The gateway observes the same state change on the next sampling interval.
+Open `/course/21` and press **Run sim** after starting Conveyor. Stop from the HMI hotspot: the frequency ramps to zero, then Running relay turns OFF. Start again. The gateway observes the same state change on the next sampling interval.
 
 ## Headless equivalent
 
 Use two terminals; the simulator is long-running and must be stopped afterward:
 
 ```powershell
-dotnet run --project src/ForgeApp -- run --machine Conveyor --protocols OpcUa --protocols Mqtt
-dotnet run --project src/ForgeApp -- gateway --config ops/gateway/example-config.json --duration 5 --dashboard
+dotnet run --project src/SimApp -- run --machine Conveyor --protocols OpcUa --protocols Mqtt
+dotnet run --project src/SimApp -- gateway --config ops/gateway/example-config.json --duration 5 --dashboard
 ```
 
 The example configuration is a template. For your saved Studio source use the default external configuration or `--config` pointing at it; migration is documented in [unified usage](../../../USAGE.md). The dashboard is suppressed when output is redirected.
 
 ## Guided code
 
-[GatewayService](../../../src/ForgeGatewayLib/Services/GatewayService.cs) owns lifecycle. [SamplingEngine](../../../src/ForgeDataGatewayCore/Sampling/SamplingEngine.cs) samples, buffers and exposes latest values. [MqttUnsPublisher](../../../src/ForgeDataGatewayCore/Mqtt/MqttUnsPublisher.cs) publishes retained JSON with value, quality and timestamp. Model command callbacks still go through the dispatcher, not through gateway telemetry.
+[GatewayService](../../../src/SimGatewayLib/Services/GatewayService.cs) owns lifecycle. [SamplingEngine](../../../src/SimDataGatewayCore/Sampling/SamplingEngine.cs) samples, buffers and exposes latest values. [MqttUnsPublisher](../../../src/SimDataGatewayCore/Mqtt/MqttUnsPublisher.cs) publishes retained JSON with value, quality and timestamp. Model command callbacks still go through the dispatcher, not through gateway telemetry.
 
 ## Expected results and diagnostics
 

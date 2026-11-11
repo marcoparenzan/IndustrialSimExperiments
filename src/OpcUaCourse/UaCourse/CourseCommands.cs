@@ -15,7 +15,7 @@ public static class CourseCommands
         StandardServer CreateServer(CoursePlantCoordinator coordinator) => new ModelProviderServer([new CourseModelProvider(coordinator)], CourseModelProvider.Properties);
         if (command == "help")
         {
-            Console.WriteLine("UaCourse: server | client <browse|read|write|methods|subscribe|events|types|custom-types|paths|errors|ranges|model|method-errors|all> | client forgesim [endpoint] | verify");
+            Console.WriteLine("UaCourse: server | client <browse|read|write|methods|subscribe|events|types|custom-types|paths|errors|ranges|model|method-errors|all> | client sim [endpoint] | verify");
             return 0;
         }
         try
@@ -33,10 +33,10 @@ public static class CourseCommands
                 try { await stopped.Task; }
                 finally { Console.CancelKeyPress -= stop; server.Stop(); }
             }
-            else if (command == "client" && args.ElementAtOrDefault(1) == "forgesim")
+            else if (command == "client" && args.ElementAtOrDefault(1) == "sim")
             {
-                // Needs ForgeSimApp running (default opc.tcp://localhost:4840/ForgeSim); not part of `all` or `verify`.
-                await Lessons.RunForgeSimAsync(args.ElementAtOrDefault(2) ?? Lessons.ForgeSimEndpoint);
+                // Needs SimApp running (default opc.tcp://localhost:4840/Sim); not part of `all` or `verify`.
+                await Lessons.RunSimAsync(args.ElementAtOrDefault(2) ?? Lessons.SimEndpoint);
             }
             else if (command is "client" or "verify")
             {

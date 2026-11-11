@@ -1,14 +1,14 @@
 # Changelog
 
-## 0.5.0 — 2026-11-01 (moved into ForgeIndustrial)
+## 0.5.0 — 2026-11-01 (moved into IndustrialSim)
 
-- The course moved from the standalone OpcUaExperiments folder into the ForgeIndustrial repository: projects under `src/OpcUaCourse`, documents under `docs/opcua-course`, built as part of `src/ForgeIndustrial.slnx`.
-- Retargeted to .NET 11; OPC UA SDK aligned with ForgeSimApp (1.5.376.244, no API changes needed).
-- Server endpoint moved to port 4841 so that it can run next to ForgeSimApp (4840).
+- The course moved from the standalone OpcUaExperiments folder into the IndustrialSim repository: projects under `src/OpcUaCourse`, documents under `docs/opcua-course`, built as part of `src/IndustrialSim.slnx`.
+- Retargeted to .NET 11; OPC UA SDK aligned with SimApp (1.5.376.244, no API changes needed).
+- Server endpoint moved to port 4841 so that it can run next to SimApp (4840).
 - Certificates, the NodeSet2 export and the ASP.NET keys no longer go to a `.artifacts` folder inside the repository: they use `UACOURSE_ARTIFACTS_ROOT` or `%LOCALAPPDATA%\UaCourse`.
 - Whole course translated to English: documents, lesson file names, UI texts, lab and server messages, comments.
-- New dashboard `VFD drive` (own SVG) fed by a second read-only connection to `ForgeSimApp`: `ScreenDefinition.Source`, `ISignalSource`, `SignalSources`, `ForgeSimConnection`.
-- New lab `client forgesim [endpoint]` and lesson 19: browse, read and subscribe to the VFD of a `ForgeSimApp` conveyor segment, then design a `VfdType`.
+- New dashboard `VFD drive` (own SVG) fed by a second read-only connection to `SimApp`: `ScreenDefinition.Source`, `ISignalSource`, `SignalSources`, `SimConnection`.
+- New lab `client sim [endpoint]` and lesson 19: browse, read and subscribe to the VFD of a `SimApp` conveyor segment, then design a `VfdType`.
 
 ## 0.4.0 — 2026-10-05
 

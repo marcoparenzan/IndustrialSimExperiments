@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using ForgeHostLib;
-using ForgeScriptingLib;
+using SimHostLib;
+using SimScriptingLib;
 using IndustrialSimLib;
 using Opc.Ua;
 using UaCourse.Models;

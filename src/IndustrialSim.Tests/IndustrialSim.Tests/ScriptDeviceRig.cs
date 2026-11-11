@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
-using ForgeScriptingLib;
+using SimScriptingLib;
 
 namespace IndustrialSim.Tests;
 

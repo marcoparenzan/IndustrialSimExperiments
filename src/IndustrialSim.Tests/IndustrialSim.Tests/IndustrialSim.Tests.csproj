@@ -13,11 +13,11 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../IndustrialSimLib/IndustrialSimLib.csproj" />
-    <ProjectReference Include="../../ForgeScriptingLib/ForgeScriptingLib.csproj" />
-    <ProjectReference Include="../../ForgeHostLib/ForgeHostLib.csproj" />
-    <ProjectReference Include="../../ForgeScreensLib/ForgeScreensLib.csproj" />
-    <ProjectReference Include="../../ForgeSimulationLib/ForgeSimulationLib.csproj" />
+    <ProjectReference Include="../../SimScriptingLib/SimScriptingLib.csproj" />
+    <ProjectReference Include="../../SimHostLib/SimHostLib.csproj" />
+    <ProjectReference Include="../../SimScreensLib/SimScreensLib.csproj" />
+    <ProjectReference Include="../../SimulationLib/SimulationLib.csproj" />
   </ItemGroup>
-  <ItemGroup><Using Include="ForgeHostLib" /><Using Include="Xunit" /><Compile Include="../CourseMachineParityTests.cs" /></ItemGroup>
+  <ItemGroup><Using Include="SimHostLib" /><Using Include="Xunit" /><Compile Include="../CourseMachineParityTests.cs" /></ItemGroup>
 </Project>
 

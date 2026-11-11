@@ -2,9 +2,9 @@
   "Sources": [
     {
       "Id": "11111111-1111-1111-1111-111111111111",
-      "Name": "ForgeSim",
+      "Name": "Sim",
       "Protocol": "OpcUa",
-      "Endpoint": "opc.tcp://localhost:4840/ForgeSim",
+      "Endpoint": "opc.tcp://localhost:4840/Sim",
       "DefaultSamplingIntervalMs": 500,
       "Enabled": true
     }
@@ -36,7 +36,7 @@
     }
   ],
   "Namespace": {
-    "Enterprise": "Forge",
+    "Enterprise": "Sim",
     "Site": "Demo",
     "Area": "Line1",
     "Line": "Cell1",
@@ -45,6 +45,6 @@
   "Mqtt": {
     "Host": "localhost",
     "Port": 1883,
-    "ClientId": "ForgeDataGatewayCli"
+    "ClientId": "SimDataGatewayCli"
   }
 }
