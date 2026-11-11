@@ -7,7 +7,6 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../IndustrialSimLib/IndustrialSimLib.csproj" />
-    <ProjectReference Include="../ConveyorSimLib/ConveyorSimLib.csproj" />
     <ProjectReference Include="../ForgeScriptingLib/ForgeScriptingLib.csproj" />
     <ProjectReference Include="../ForgeHostLib/ForgeHostLib.csproj" />
     <ProjectReference Include="../OpcUaServerLib/OpcUaServerLib.csproj" />
@@ -21,3 +20,4 @@
     <Compile Remove="Tests/**/*.cs" />
   </ItemGroup>
 </Project>
+

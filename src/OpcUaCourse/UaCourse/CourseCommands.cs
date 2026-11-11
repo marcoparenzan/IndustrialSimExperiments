@@ -12,9 +12,7 @@ public static class CourseCommands
         EncodeableFactory.GlobalFactory.AddEncodeableType(typeof(UaCourse.Models.RecipeData));
 
         var command = args.FirstOrDefault() ?? "help";
-        var legacy = args.Contains("--legacy", StringComparer.Ordinal);
-        StandardServer CreateServer(CoursePlantCoordinator? coordinator) => legacy ? new PlantServer()
-            : new ModelProviderServer([new CourseModelProvider(coordinator!)], CourseModelProvider.Properties);
+        StandardServer CreateServer(CoursePlantCoordinator coordinator) => new ModelProviderServer([new CourseModelProvider(coordinator)], CourseModelProvider.Properties);
         if (command == "help")
         {
             Console.WriteLine("UaCourse: server | client <browse|read|write|methods|subscribe|events|types|custom-types|paths|errors|ranges|model|method-errors|all> | client forgesim [endpoint] | verify");
@@ -25,7 +23,7 @@ public static class CourseCommands
             if (command == "server")
             {
                 var app = await Configuration.CreateAsync(true);
-                using var coordinator = legacy ? null : new CoursePlantCoordinator();
+                using var coordinator = new CoursePlantCoordinator();
                 using var server = CreateServer(coordinator);
                 await app.Start(server);
                 Console.WriteLine($"Server: {Configuration.Endpoint}. Press Ctrl+C to stop.");
@@ -48,7 +46,7 @@ public static class CourseCommands
                 {
                     if (command == "verify")
                     {
-                        coordinator = legacy ? null : new CoursePlantCoordinator();
+                        coordinator = new CoursePlantCoordinator();
                         server = CreateServer(coordinator);
                         await (await Configuration.CreateAsync(true)).Start(server);
                     }
@@ -69,3 +67,4 @@ public static class CourseCommands
         catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }
     }
 }
+

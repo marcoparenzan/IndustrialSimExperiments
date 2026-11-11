@@ -47,3 +47,6 @@ Local tag `forge-csharp-oracle` initially points to `142593917338a1201da998fa21f
 
 ConveyorCs selection/factory alias removed in tranche2: use Conveyor and local forge-csharp-oracle for historical C# physics. Frozen test-only LegacyPlantNodeManager.cs.txt preserves original course equations; production never compiles that fixture. Full solution tests use -m:1 to avoid concurrent integration/certificate/CPU-heavy oracle interference.
 
+
+Final local oracle tag: `forge-csharp-oracle` = `5b3b8c2bc62b1976653a9981de6c1312ef7fe4e0` (last models-containing commit before tranche3). Recover old golden generation from the tag's ancestry. Current tools benchmark/check only. No push.
+

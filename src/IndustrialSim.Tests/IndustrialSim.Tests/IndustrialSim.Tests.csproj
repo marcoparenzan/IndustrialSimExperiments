@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -16,11 +16,8 @@
     <ProjectReference Include="../../ForgeScriptingLib/ForgeScriptingLib.csproj" />
     <ProjectReference Include="../../ForgeHostLib/ForgeHostLib.csproj" />
     <ProjectReference Include="../../ForgeScreensLib/ForgeScreensLib.csproj" />
-    <ProjectReference Include="../../VfdSimLib/VFDSimLib.csproj" />
-    <ProjectReference Include="../../InductionMotorLib/InductionMotorSimLib.csproj" />
-    <ProjectReference Include="../../PackageSimLib/PackageSimLib.csproj" />
-    <ProjectReference Include="../../ConveyorSimLib/ConveyorSimLib.csproj" />
     <ProjectReference Include="../../ForgeSimulationLib/ForgeSimulationLib.csproj" />
   </ItemGroup>
   <ItemGroup><Using Include="ForgeHostLib" /><Using Include="Xunit" /><Compile Include="../CourseMachineParityTests.cs" /></ItemGroup>
 </Project>
+

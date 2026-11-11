@@ -7,13 +7,8 @@
     <Project Path="IndustrialSimLib/IndustrialSimLib.csproj" />
   </Folder>
   <Folder Name="/Devices/">
-    <Project Path="InductionMotorLib/InductionMotorSimLib.csproj" />
-    <Project Path="PackageSimLib/PackageSimLib.csproj" />
-    <Project Path="ThreePhaseSupplySimLib/ThreePhaseSupplySimLib.csproj" />
-    <Project Path="VFDSimLib/VFDSimLib.csproj" />
   </Folder>
   <Folder Name="/Machines/">
-    <Project Path="ConveyorSimLib/ConveyorSimLib.csproj" />
   </Folder>
   <Folder Name="/Protocols/">
     <Project Path="ConsoleDashboardLib/ConsoleDashboardLib.csproj" />
@@ -22,7 +17,6 @@
   </Folder>
   <Folder Name="/Applications/">
     <Project Path="ForgeApp/ForgeApp.csproj" />
-    <Project Path="ForgeSimApp/ForgeSimApp.csproj" />
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="ForgeAppTests/ForgeAppTests.csproj" />
@@ -47,3 +41,4 @@
   <Project Path="ForgeGatewayLib/ForgeGatewayLib.csproj" />
   <Project Path="ForgeGatewayTests/ForgeGatewayTests.csproj" />
 </Solution>
+

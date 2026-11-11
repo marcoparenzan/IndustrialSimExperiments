@@ -7,11 +7,9 @@ internal sealed partial class PlantNodeManager : CustomNodeManager2
     public const string NamespaceUri = "urn:uacourse:plant";
     private BaseObjectState reactor = null!;
     private BaseDataVariableState temperature = null!, setpoint = null!, running = null!;
-    private Timer? timer;
-    private long tick;
     private readonly List<BaseDataVariableState> waterSignals = [];
-    private readonly CoursePlantCoordinator? binding;
-    public PlantNodeManager(IServerInternal server, ApplicationConfiguration configuration, CoursePlantCoordinator? binding = null)
+    private readonly CoursePlantCoordinator binding;
+    public PlantNodeManager(IServerInternal server, ApplicationConfiguration configuration, CoursePlantCoordinator binding)
         : base(server, configuration, NamespaceUri) { SystemContext.NodeIdFactory = this; this.binding = binding; }
     public override NodeId New(ISystemContext context, NodeState node) => node.NodeId ?? new NodeId(Guid.NewGuid(), NamespaceIndex);
 
@@ -116,37 +114,15 @@ internal sealed partial class PlantNodeManager : CustomNodeManager2
                 ("Filter5", 525.3), ("Filter6", 526.6), ("Filter7", 530.4), ("Filter8", 528.6)
             }) waterSignals.Add(Variable(water, $"WaterPlant.{name}", name, DataTypeIds.Double, initial));
             AddPredefinedNode(SystemContext, water);
-            if (binding is null) timer = new Timer(Update, null, 500, 500);
-            else
-            {
-                BindCourse(plant);
-                binding.Changed += UpdateBound;
-                UpdateBound();
-            }
+            BindCourse(plant);
+            binding.Changed += UpdateBound;
+            UpdateBound();
         }
     }
     private void Set(BaseDataVariableState node, object value)
     {
         node.Value = value; node.Timestamp = DateTime.UtcNow; node.StatusCode = StatusCodes.Good;
         node.ClearChangeMasks(SystemContext, false);
-    }
-    private void Update(object? state)
-    {
-        lock (Lock)
-        {
-            var target = (bool)running.Value ? (double)setpoint.Value : 20;
-            var current = (double)temperature.Value;
-            Set(temperature, current + (target - current) * 0.08);
-            foreach (var signal in waterSignals)
-            {
-                var name = signal.BrowseName.Name;
-                var value = (double)signal.Value;
-                if (name == "Totalizer") Set(signal, value + ((bool)running.Value ? 30.4 : 0));
-                else Set(signal, value + Math.Sin(tick * 0.2 + waterSignals.IndexOf(signal)) *
-                    (name.StartsWith("Filter") && name != "FilterLevel" ? 0.3 : 0.015));
-            }
-            if (++tick % 4 == 0) Emit($"Temperature: {(double)temperature.Value:F2} °C", 100);
-        }
     }
     private void Emit(string message, ushort severity)
     {
@@ -191,7 +167,8 @@ internal sealed partial class PlantNodeManager : CustomNodeManager2
     private QualifiedName Q(string name) => new(name, NamespaceIndex);
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { timer?.Dispose(); timer = null; if (binding is not null) binding.Changed -= UpdateBound; }
+        if (disposing) { binding.Changed -= UpdateBound; }
         base.Dispose(disposing);
     }
 }
+

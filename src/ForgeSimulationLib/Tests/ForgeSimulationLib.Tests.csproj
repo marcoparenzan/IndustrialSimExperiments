@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -14,7 +14,8 @@
     <Using Include="Xunit" />
     <Using Include="ForgeHostLib" />
     <Compile Include="../../IndustrialSim.Tests/IndustrialSim.Tests/ConveyorScriptContractTests.cs" Link="Existing/ConveyorScriptContractTests.cs" />
-    <Compile Include="../../IndustrialSim.Tests/IndustrialSim.Tests/ScriptedConveyorParityTests.cs" Link="Existing/ScriptedConveyorParityTests.cs" />
+    <Compile Include="../../IndustrialSim.Tests/IndustrialSim.Tests/ScriptedConveyorGoldenTests.cs" Link="Existing/ScriptedConveyorGoldenTests.cs" />
     <None Include="../../../ops/**/*.m" Link="ops/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
+

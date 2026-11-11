@@ -1,4 +1,4 @@
-using ConveyorSimLib;
+
 using ForgeHostLib;
 using ForgeScriptingLib;
 using IndustrialSimLib;
@@ -34,3 +34,4 @@ public static class SimulationMachineFactory
             ["vfdBrakingResistorOhms"] = options.VfdBrakingResistorOhms,
         };
 }
+
