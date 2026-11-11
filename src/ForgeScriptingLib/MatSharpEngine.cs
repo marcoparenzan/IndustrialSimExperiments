@@ -106,6 +106,7 @@ public sealed class MatSharpEngine : IScriptEngine
         MatSharpValue wrapped => wrapped.Value,
         IScriptValue wrapped => MatSharpValue.Native(wrapped),
         bool boolean => new Mat(MClass.Logical, [1, 1], [boolean ? 1.0 : 0.0]),
+        double[] numbers => new Mat(MClass.Double, [1, numbers.Length], (double[])numbers.Clone()),
         string text => Mat.Str(text),
         byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal =>
             Mat.Scalar(Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture)),

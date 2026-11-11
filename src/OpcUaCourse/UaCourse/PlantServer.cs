@@ -21,8 +21,9 @@ internal sealed partial class PlantNodeManager : CustomNodeManager2
     private Timer? timer;
     private long tick;
     private readonly List<BaseDataVariableState> waterSignals = [];
-    public PlantNodeManager(IServerInternal server, ApplicationConfiguration configuration)
-        : base(server, configuration, NamespaceUri) { SystemContext.NodeIdFactory = this; }
+    private readonly CoursePlantCoordinator? binding;
+    public PlantNodeManager(IServerInternal server, ApplicationConfiguration configuration, CoursePlantCoordinator? binding = null)
+        : base(server, configuration, NamespaceUri) { SystemContext.NodeIdFactory = this; this.binding = binding; }
     public override NodeId New(ISystemContext context, NodeState node) => node.NodeId ?? new NodeId(Guid.NewGuid(), NamespaceIndex);
 
     public override void CreateAddressSpace(IDictionary<NodeId, IList<IReference>> externalReferences)
@@ -126,7 +127,13 @@ internal sealed partial class PlantNodeManager : CustomNodeManager2
                 ("Filter5", 525.3), ("Filter6", 526.6), ("Filter7", 530.4), ("Filter8", 528.6)
             }) waterSignals.Add(Variable(water, $"WaterPlant.{name}", name, DataTypeIds.Double, initial));
             AddPredefinedNode(SystemContext, water);
-            timer = new Timer(Update, null, 500, 500);
+            if (binding is null) timer = new Timer(Update, null, 500, 500);
+            else
+            {
+                BindCourse(plant);
+                binding.Changed += UpdateBound;
+                UpdateBound();
+            }
         }
     }
     private void Set(BaseDataVariableState node, object value)
@@ -195,7 +202,7 @@ internal sealed partial class PlantNodeManager : CustomNodeManager2
     private QualifiedName Q(string name) => new(name, NamespaceIndex);
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { timer?.Dispose(); timer = null; }
+        if (disposing) { timer?.Dispose(); timer = null; if (binding is not null) binding.Changed -= UpdateBound; }
         base.Dispose(disposing);
     }
 }

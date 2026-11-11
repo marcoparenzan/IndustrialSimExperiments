@@ -124,7 +124,7 @@ public sealed class CourseMachineParityTests(ITestOutputHelper output)
     {
         using var reactor = new ScriptedMachine(OpsRoot(), "reactor");
         using var water = new ScriptedMachine(OpsRoot(), "water");
-        Assert.Equal(new[] { "ApplyRecipe", "Start", "Stop" }, reactor.Commands.Select(c => c.Name).Order());
+        Assert.Equal(new[] { "ApplyRecipe", "LoadRecipe", "Start", "Stop" }, reactor.Commands.Select(c => c.Name).Order());
         Assert.Equal(new[] { "Start", "Stop" }, water.Commands.Select(c => c.Name).Order());
         Assert.Equal(new[] { "Reactor1.Profile", "Reactor1.Running", "Reactor1.Setpoint", "Reactor1.Temperature" }, reactor.Tags.Select(t => t.Path).Order());
         Assert.Equal(21, water.Tags.Count);
@@ -149,7 +149,11 @@ public sealed class CourseMachineParityTests(ITestOutputHelper output)
             Assert.Equal(CommandStatus.Good, setpoint.TryWrite(endpoint).Status);
             reactor.Step(0); AssertNumber(endpoint, Number(reactor, setpoint.Path), "endpoint accepted");
         }
-        foreach (SimulationTag tag in reactor.Tags.Concat(water.Tags).Where(t => t.Path != setpoint.Path))
+        // S9b adds a coordinator-writable script Profile; UA remains read-only (WireTests).
+        var profile = Tag(reactor, "Reactor1.Profile");
+        Assert.True(profile.IsWritable);
+        Assert.Equal(CommandStatus.BadInvalidArgument, profile.TryWrite(0.0).Status);
+        foreach (SimulationTag tag in reactor.Tags.Concat(water.Tags).Where(t => t.Path != setpoint.Path && t.Path != profile.Path))
         {
             Assert.False(tag.IsWritable);
             Assert.Equal(CommandStatus.BadNotSupported, tag.TryWrite(0.0).Status);

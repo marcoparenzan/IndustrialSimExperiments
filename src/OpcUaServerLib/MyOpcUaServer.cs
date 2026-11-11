@@ -1,14 +1,8 @@
-﻿using IndustrialSimLib;
-using Opc.Ua;
+﻿using Opc.Ua;
 using Opc.Ua.Server;
 
 namespace OpcUaServerLib;
 
-public class MyOpcUaServer(Func<IServerInternal, ApplicationConfiguration, CustomNodeManager2> createNodeManager) : StandardServer
-{
-    protected override MasterNodeManager CreateMasterNodeManager(IServerInternal server, ApplicationConfiguration configuration)
-    {
-        var nodeManager = createNodeManager(server, configuration);
-        return new MasterNodeManager(server, configuration, null, [nodeManager]);
-    }
-}
+/// <summary>Compatibility server wrapper; node construction uses the same provider host as the course.</summary>
+public class MyOpcUaServer(Func<IServerInternal, ApplicationConfiguration, CustomNodeManager2> createNodeManager, string namespaceUri = "urn:IndustrialSim:generic")
+    : ModelProviderServer([new DelegateModelProvider(namespaceUri, createNodeManager)]);

@@ -4,9 +4,13 @@
 
 `ForgeApp` hosts Studio, the simulation host and gateway in one process. Physics lives in MatSharp scripts under `ops/`; `ForgeHostLib` serializes commands and publishes snapshots. `ForgeScreensLib` contains local/OPC UA signal sources, HMI catalog and shared Tailwind styling. `ForgeGatewayLib` hosts the OPC UA → MQTT gateway service, Razor pages and headless command runner; `ForgeDataGatewayCore` remains UI-independent. The legacy gateway executables have been retired.
 
-## S9b design note — awaiting planner approval
+## S9b — steps 1–3 implemented; awaiting CP-S9b review
 
-**Status: proposal only. No course OPC UA model or server implementation has been changed.**
+The planner approved this design with amendments. The shared library is `OpcUaServerLib`: explicit model providers share construction/lifecycle infrastructure, but **two server instances are allowed and used** to keep simulator None policies separate from course SignAndEncrypt policies. Namespace identity is its URI, not a numeric index. Typed VFD is deferred to S9d. Combined hosting and deletion of the legacy course server are not part of this checkpoint.
+
+The course now defaults to `CourseModelProvider` over `CoursePlantCoordinator`, with one serialized worker for Reactor/Water scripts, transactional Start/Stop and recipe/profile operations. The original `PlantServer` and its Update equations remain for rollback and parity; `forge course server --legacy` / `forge course verify --legacy` select the original implementation. Course Profile/BatchRecipe remain read-only on the UA wire, as in the baseline; validated internal profile writes and structured LoadRecipe are tested.
+
+Baseline and comparisons are external under `studio/baselines/S9b`: 46 nodes without structural differences, identical Recipe NodeSet2 and DynamicClient output, 13 labs / 38 assertions unchanged. Implementation stops after step 3 for planner review. The original proposal below is retained as context; its single-server and typed-VFD suggestions are superseded by these amendments.
 
 The approved direction is option B first: one OPC UA library with explicit model providers and multiple namespaces in one server. Typed component models (option C) follow after compatibility gates; split into S9d if too large. The course remains readable plain OPC UA SDK code, not a reflection framework.
 

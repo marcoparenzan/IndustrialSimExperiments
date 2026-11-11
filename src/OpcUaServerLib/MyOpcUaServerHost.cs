@@ -76,7 +76,7 @@ public class MyOpcUaServerHost
         bool haveCert = await app.CheckApplicationInstanceCertificate(true, 2048);
         if (!haveCert) throw new InvalidOperationException("Unable to create application certificate.");
 
-        var server = new MyOpcUaServer(createNodeManager);
+        var server = new MyOpcUaServer(createNodeManager, $"urn:IndustrialSim:{name}");
         await app.Start(server);
 
         return new MyOpcUaServerHost(app, server);

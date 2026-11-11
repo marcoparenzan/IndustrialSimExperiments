@@ -1,9 +1,14 @@
 using Opc.Ua;
 using Opc.Ua.Client;
 using UaCourse;
+using StandardServer = Opc.Ua.Server.StandardServer;
+using OpcUaServerLib;
 EncodeableFactory.GlobalFactory.AddEncodeableType(typeof(UaCourse.Models.RecipeData));
 
 var command = args.FirstOrDefault() ?? "help";
+var legacy = args.Contains("--legacy", StringComparer.Ordinal);
+StandardServer CreateServer(CoursePlantCoordinator? coordinator) => legacy ? new PlantServer()
+    : new ModelProviderServer([new CourseModelProvider(coordinator!)], CourseModelProvider.Properties);
 if (command == "help")
 {
     Console.WriteLine("UaCourse: server | client <browse|read|write|methods|subscribe|events|types|custom-types|paths|errors|ranges|model|method-errors|all> | client forgesim [endpoint] | verify");
@@ -14,7 +19,8 @@ try
     if (command == "server")
     {
         var app = await Configuration.CreateAsync(true);
-        using var server = new PlantServer();
+        using var coordinator = legacy ? null : new CoursePlantCoordinator();
+        using var server = CreateServer(coordinator);
         await app.Start(server);
         Console.WriteLine($"Server: {Configuration.Endpoint}. Press Ctrl+C to stop.");
         var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -29,12 +35,14 @@ try
     }
     else if (command is "client" or "verify")
     {
-        PlantServer? server = null;
+        StandardServer? server = null;
+        CoursePlantCoordinator? coordinator = null;
         try
         {
             if (command == "verify")
             {
-                server = new PlantServer();
+                coordinator = legacy ? null : new CoursePlantCoordinator();
+                server = CreateServer(coordinator);
                 await (await Configuration.CreateAsync(true)).Start(server);
             }
             var app = await Configuration.CreateAsync(false);
@@ -46,7 +54,7 @@ try
             await Lessons.RunAsync(session, command == "verify" ? "all" : args.ElementAtOrDefault(1) ?? "browse");
             session.Close();
         }
-        finally { server?.Stop(); server?.Dispose(); }
+        finally { server?.Stop(); server?.Dispose(); coordinator?.Dispose(); }
     }
     else throw new ArgumentException($"Unknown command: {command}");
 }

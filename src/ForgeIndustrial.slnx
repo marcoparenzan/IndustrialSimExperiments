@@ -25,6 +25,7 @@
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="ForgeAppTests/ForgeAppTests.csproj" />
+    <Project Path="CourseProviderTests/CourseProviderTests.csproj" />
     <Project Path="ForgeDataGatewayTests/ForgeDataGatewayTests.csproj" />
     <Project Path="ForgeProtocolTests/ForgeProtocolTests.csproj" />
     <Project Path="IndustrialSim.Tests/IndustrialSim.Tests/IndustrialSim.Tests.csproj" />
