@@ -1,8 +1,9 @@
 using ConveyorSimLib;
+using ForgeHostLib;
 using ForgeScriptingLib;
 using IndustrialSimLib;
 
-namespace ForgeSimApp;
+namespace ForgeSimulationLib;
 
 public static class SimulationMachineFactory
 {

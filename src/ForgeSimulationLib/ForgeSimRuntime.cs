@@ -7,7 +7,7 @@ using Microsoft.Extensions.Configuration;
 using MqttServerLib;
 using OpcUaServerLib;
 
-namespace ForgeSimApp;
+namespace ForgeSimulationLib;
 
 public static class ForgeSimRuntime
 {

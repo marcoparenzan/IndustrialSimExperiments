@@ -1,8 +1,3 @@
-using ForgeSimApp;
-using ForgeSimApp.Cli;
-using Spectre.Console.Cli;
+using ForgeSimulationLib.Cli;
 
-var app = new CommandApp<SimulationCommand>();
-app.Configure(config => config.SetApplicationName("ForgeSimApp"));
-
-return await app.RunAsync(ForgeSimCommandLine.Normalize(args));
+return await SimulationCommandLine.RunAsync(args);

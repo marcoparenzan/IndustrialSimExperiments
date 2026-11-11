@@ -3,7 +3,7 @@ using ForgeGatewayLib.Cli;
 using ForgeApp.Components;
 using ForgeApp.Services;
 using ForgeScreensLib;
-using ForgeSimApp.Cli;
+using ForgeSimulationLib.Cli;
 using Spectre.Console.Cli;
 
 if (args.FirstOrDefault() == "sim")
@@ -16,10 +16,7 @@ if (args.FirstOrDefault() == "course")
         foreach (var lesson in new CourseCatalog(root).Lessons) Console.WriteLine($"{lesson.Number:D2} {lesson.Title} · {string.Join(", ", lesson.Labs)}");
         return 0;
     }
-    var entry = typeof(UaCourse.Lessons).Assembly.EntryPoint!;
-    var result = entry.Invoke(null, [args.Skip(1).ToArray()]);
-    if (result is Task task) await task;
-    return Environment.ExitCode;
+    return await UaCourse.CourseCommands.RunAsync(args.Skip(1).ToArray());
 }
 if (args.FirstOrDefault() == "gateway")
 {

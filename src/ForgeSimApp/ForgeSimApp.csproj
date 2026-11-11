@@ -6,17 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <ProjectReference Include="../IndustrialSimLib/IndustrialSimLib.csproj" />
-    <ProjectReference Include="../ConveyorSimLib/ConveyorSimLib.csproj" />
-    <ProjectReference Include="../ForgeScriptingLib/ForgeScriptingLib.csproj" />
-    <ProjectReference Include="../ForgeHostLib/ForgeHostLib.csproj" />
-    <ProjectReference Include="../OpcUaServerLib/OpcUaServerLib.csproj" />
-    <ProjectReference Include="../MqttServerLib/MqttServerLib.csproj" />
-    <ProjectReference Include="../ConsoleDashboardLib/ConsoleDashboardLib.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="Spectre.Console.Cli" Version="0.55.0" />
+    <ProjectReference Include="../ForgeSimulationLib/ForgeSimulationLib.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />

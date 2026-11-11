@@ -1,4 +1,4 @@
-namespace ForgeSimApp;
+namespace ForgeSimulationLib;
 
 public static class ForgeSimCommandLine
 {

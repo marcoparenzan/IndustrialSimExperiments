@@ -20,7 +20,7 @@
     <ProjectReference Include="../../InductionMotorLib/InductionMotorSimLib.csproj" />
     <ProjectReference Include="../../PackageSimLib/PackageSimLib.csproj" />
     <ProjectReference Include="../../ConveyorSimLib/ConveyorSimLib.csproj" />
-    <ProjectReference Include="../../ForgeSimApp/ForgeSimApp.csproj" />
+    <ProjectReference Include="../../ForgeSimulationLib/ForgeSimulationLib.csproj" />
   </ItemGroup>
-  <ItemGroup><Using Include="Xunit" /><Compile Include="../CourseMachineParityTests.cs" /></ItemGroup>
+  <ItemGroup><Using Include="ForgeHostLib" /><Using Include="Xunit" /><Compile Include="../CourseMachineParityTests.cs" /></ItemGroup>
 </Project>

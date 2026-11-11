@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/Core/">
     <Project Path="ForgeHostLib/ForgeHostLib.csproj" />
+    <Project Path="ForgeSimulationLib/ForgeSimulationLib.csproj" />
     <Project Path="ForgeScreensLib/ForgeScreensLib.csproj" />
     <Project Path="ForgeScriptingLib/ForgeScriptingLib.csproj" />
     <Project Path="IndustrialSimLib/IndustrialSimLib.csproj" />
@@ -25,6 +26,7 @@
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="ForgeAppTests/ForgeAppTests.csproj" />
+    <Project Path="ForgeSimulationLib/Tests/ForgeSimulationLib.Tests.csproj" />
     <Project Path="CourseProviderTests/CourseProviderTests.csproj" />
     <Project Path="ForgeDataGatewayTests/ForgeDataGatewayTests.csproj" />
     <Project Path="ForgeProtocolTests/ForgeProtocolTests.csproj" />

@@ -3,7 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace ForgeSimApp;
+namespace ForgeSimulationLib;
 
 internal sealed class SimulationWorker(
     SimulationHost host,

@@ -46,7 +46,7 @@ public sealed class StudioRuntime : ISignalSource, IAsyncDisposable
     private SimulationHost Create(string machine)
     {
         var registry = new MachineRegistry(OpsRoot, scriptedFactory: folder => folder.Equals("conveyor", StringComparison.OrdinalIgnoreCase)
-            ? ForgeSimApp.SimulationMachineFactory.Create("Conveyor", OpsRoot, new ConveyorSimLib.ConveyorOptions())
+            ? ForgeSimulationLib.SimulationMachineFactory.Create("Conveyor", OpsRoot, new ForgeHostLib.ConveyorOptions())
             : new ScriptedMachine(OpsRoot, folder));
         return new(registry, [new OpcUaProtocolAdapter(Endpoint), new MqttProtocolAdapter(MqttPort, "ForgeSim")],
             (OpcUa ? new[] { "OpcUa" } : []).Concat(Mqtt ? ["Mqtt"] : []), machine,

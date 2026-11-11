@@ -40,3 +40,7 @@ The current solution build reports three warnings: `NU1510` (`Microsoft.Extensio
 - ForgeSim with `OpcUa` and `Mqtt` together while a client is connected; the Gateway UI; the console dashboard (needs an interactive terminal).
 - An independent review of the English translation of the course (the translator and the reviewer were the same agent); Mermaid diagrams were not rendered.
 - A first full run of the VFD dashboard showed 16 failed ForgeSim connections although ForgeSim seemed to be running; the next run connected immediately. Cause not proven.
+
+## C# oracle archive (local tag)
+Local tag `forge-csharp-oracle` initially points to `142593917338a1201da998fa21f5c64d07620b0c` before moves. It will be advanced locally to the last models-containing tranche before removal; never pushed. Restore oracle physics from that tag, not from the production script host.
+

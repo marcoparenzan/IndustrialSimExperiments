@@ -1,4 +1,4 @@
-﻿namespace ConveyorSimLib;
+﻿namespace ForgeHostLib;
 
 public sealed class ConveyorOptions
 {

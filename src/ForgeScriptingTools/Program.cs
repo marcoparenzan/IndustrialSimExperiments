@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using ConveyorSimLib;
+using ForgeHostLib;
 using ForgeScriptingLib;
 using IndustrialSimLib;
 

@@ -2,7 +2,7 @@ using System.ComponentModel;
 using Spectre.Console;
 using Spectre.Console.Cli;
 
-namespace ForgeSimApp.Cli;
+namespace ForgeSimulationLib.Cli;
 
 public sealed class SimulationSettings : CommandSettings
 {

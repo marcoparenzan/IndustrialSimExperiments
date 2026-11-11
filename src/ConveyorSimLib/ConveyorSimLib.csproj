@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../IndustrialSimLib/IndustrialSimLib.csproj" />
+    <ProjectReference Include="../ForgeHostLib/ForgeHostLib.csproj" />
     <ProjectReference Include="../InductionMotorLib/InductionMotorSimLib.csproj" />
     <ProjectReference Include="../PackageSimLib/PackageSimLib.csproj" />
     <ProjectReference Include="../ThreePhaseSupplySimLib/ThreePhaseSupplySimLib.csproj" />

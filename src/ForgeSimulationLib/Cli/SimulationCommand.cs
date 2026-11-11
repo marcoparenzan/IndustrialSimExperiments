@@ -1,11 +1,11 @@
-using ForgeSimApp;
+using ForgeSimulationLib;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Spectre.Console.Cli;
 using System.Globalization;
 
-namespace ForgeSimApp.Cli;
+namespace ForgeSimulationLib.Cli;
 
 public sealed class SimulationCommand : AsyncCommand<SimulationSettings>
 {
@@ -15,7 +15,8 @@ public sealed class SimulationCommand : AsyncCommand<SimulationSettings>
         {
             ContentRootPath = AppContext.BaseDirectory
         });
-        builder.Configuration.AddJsonFile("appsettings.json", optional: false, reloadOnChange: false)
+        SimulationConfiguration.AddDefaults(builder.Configuration);
+        builder.Configuration.AddJsonFile("appsettings.json", optional: true, reloadOnChange: false)
                              .AddEnvironmentVariables(prefix: "FORGESIM_")
                              .AddInMemoryCollection(BuildOverrides(settings));
 

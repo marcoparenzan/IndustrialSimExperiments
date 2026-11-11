@@ -1,5 +1,5 @@
 using ConveyorSimLib;
-using ForgeSimApp;
+using ForgeSimulationLib;
 using ForgeScriptingLib;
 
 namespace IndustrialSim.Tests;
