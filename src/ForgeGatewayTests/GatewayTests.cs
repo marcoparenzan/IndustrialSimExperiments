@@ -8,10 +8,12 @@ using Microsoft.Extensions.Options;
 using MQTTnet;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
+using System.Diagnostics;
+using Xunit.Abstractions;
 
 namespace ForgeGatewayTests;
 
-public class GatewayTests
+public class GatewayTests(ITestOutputHelper output)
 {
     [Fact]
     public void LocalSourceIsIdempotentAndRepairsMissingTags()
@@ -51,26 +53,60 @@ public class GatewayTests
     [Fact]
     public async Task StudioSourceDeliversActualVfdSamplesToMqtt()
     {
+        var clock = Stopwatch.StartNew();
+        void Evidence(string message) => output.WriteLine($"{DateTime.UtcNow:O} elapsedMs={clock.Elapsed.TotalMilliseconds:F0} pid={Environment.ProcessId} {message}");
+        Evidence("test begin");
         await using var runtime = new StudioRuntime(new ConfigurationBuilder().Build());
-        runtime.Endpoint = "opc.tcp://localhost:14884/ForgeSim"; runtime.Mqtt = true; runtime.MqttPort = 14886;
+        var ports = ReservePorts();
+        runtime.Endpoint = $"opc.tcp://127.0.0.1:{ports.OpcUa}/ForgeSim"; runtime.Mqtt = true; runtime.MqttPort = ports.Mqtt;
         await runtime.ApplyAsync("Conveyor"); await runtime.Host.StartAsync();
-        using var logs = LoggerFactory.Create(b => b.AddConsole());
-        var store = new MemoryStore(); store.Config.Mqtt.Port = 14886; store.Config.Mqtt.ClientId = "S8Gateway";
+        Evidence($"host started endpoint={runtime.Endpoint} mqtt={runtime.MqttPort} simulationTime={runtime.Host.Snapshot.SimulationTime}");
+        using var logs = LoggerFactory.Create(b => b.AddSimpleConsole(o=>o.TimestampFormat="HH:mm:ss.fff ").AddProvider(new EvidenceProvider(output)));
+        var store = new MemoryStore(); store.Config.Mqtt.Host = "127.0.0.1"; store.Config.Mqtt.Port = runtime.MqttPort; store.Config.Mqtt.ClientId = "Gateway-" + Guid.NewGuid().ToString("N");
         var options = new GatewayOptions { AutoStart = false, LocalStudioEndpoint = runtime.Endpoint };
         await using var gateway = new GatewayService(store, logs, logs.CreateLogger<GatewayService>(), Options.Create(options));
         await gateway.InitializeAsync(); await gateway.EnsureLocalStudioSourceAsync();
         using var client = new MqttClientFactory().CreateMqttClient();
         var received = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         client.ApplicationMessageReceivedAsync += e => { if (e.ApplicationMessage.Topic.Contains("OutputFrequency")) received.TrySetResult(e.ApplicationMessage.Topic); return Task.CompletedTask; };
-        await client.ConnectAsync(new MqttClientOptionsBuilder().WithTcpServer("localhost", 14886).WithClientId("S8Observer").Build());
+        await client.ConnectAsync(new MqttClientOptionsBuilder().WithTcpServer("127.0.0.1", runtime.MqttPort).WithClientId("Observer-" + Guid.NewGuid().ToString("N")).Build());
         await client.SubscribeAsync(new MqttClientSubscribeOptionsBuilder().WithTopicFilter("Forge/#").Build());
+        Evidence("observer connected/subscribed; gateway starting");
         await gateway.StartAsync();
-        var topic = await received.Task.WaitAsync(TimeSpan.FromSeconds(20));
+        Evidence($"gateway start returned samples={gateway.LatestValues.Count} sim={runtime.Host.Snapshot.SimulationTime}");
+        string topic;
+        try { topic = await received.Task.WaitAsync(TimeSpan.FromSeconds(20)); }
+        catch { Evidence($"delivery failed: samples={gateway.LatestValues.Count} sim={runtime.Host.Snapshot.SimulationTime} host={runtime.Host.State} hostError={runtime.Host.LastError} gatewayError={gateway.LastError}"); throw; }
+        Evidence($"received topic={topic} samples={gateway.LatestValues.Count} sim={runtime.Host.Snapshot.SimulationTime}");
         Assert.Contains("OutputFrequency", topic);
         Assert.NotEmpty(gateway.LatestValues);
+        var frequencyTag = gateway.Config.Tags.Single(t=>t.Alias=="OutputFrequency");
+        Assert.True(gateway.LatestValues.TryGetValue(frequencyTag.Id,out var frequencySample));
+        Assert.Equal(ForgeDataGatewayCore.Sampling.ValueQuality.Good,frequencySample!.Quality);
+        Assert.True(double.IsFinite(Assert.IsType<double>(frequencySample.Value)));
         Console.WriteLine($"S8 MQTT received actual VFD sample: {topic}");
         await gateway.StopAsync(); Assert.False(gateway.IsRunning);
         await client.DisconnectAsync(); await runtime.Host.StopAsync();
+    }
+    private static (int OpcUa,int Mqtt) ReservePorts()
+    {
+        var first=new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback,0);
+        var second=new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback,0);
+        first.Start();second.Start();
+        try {return (((System.Net.IPEndPoint)first.LocalEndpoint).Port,((System.Net.IPEndPoint)second.LocalEndpoint).Port);}
+        finally {first.Stop();second.Stop();}
+    }
+    private sealed class EvidenceProvider(ITestOutputHelper output) : ILoggerProvider
+    {
+        public ILogger CreateLogger(string categoryName) => new EvidenceLogger(output, categoryName);
+        public void Dispose() { }
+        private sealed class EvidenceLogger(ITestOutputHelper output,string category) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState:notnull => null;
+            public bool IsEnabled(LogLevel level) => true;
+            public void Log<TState>(LogLevel level,EventId eventId,TState state,Exception? exception,Func<TState,Exception?,string> formatter)
+                => output.WriteLine($"{DateTime.UtcNow:O} {level} {category}: {formatter(state,exception)} {exception}");
+        }
     }
     private sealed class MemoryStore : IGatewayConfigStore
     {

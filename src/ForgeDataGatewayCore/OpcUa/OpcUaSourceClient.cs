@@ -88,7 +88,7 @@ public sealed class OpcUaSourceClient : ISourceClient
         return Task.FromResult<IReadOnlyList<BrowseNode>>(nodes);
     }
 
-    public Task<SampledValue> ReadAsync(TagDefinition tag, CancellationToken cancellationToken = default)
+    public async Task<SampledValue> ReadAsync(TagDefinition tag, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(tag);
         if (session is null) throw new InvalidOperationException("The OPC UA client is not connected.");
@@ -98,15 +98,18 @@ public sealed class OpcUaSourceClient : ISourceClient
         // sample rather than an exception, so one failed tick never takes down the sampling loop.
         try
         {
-            DataValue value = session.ReadValue(NodeId.Parse(tag.NodeId));
+            // Do not occupy a pool thread waiting for each tag's network response: the same
+            // pool must service server/socket continuations and MQTT heartbeats.
+            DataValue value = await session.ReadValueAsync(NodeId.Parse(tag.NodeId), cancellationToken).ConfigureAwait(false);
             ValueQuality quality = StatusCode.IsGood(value.StatusCode) ? ValueQuality.Good
                 : StatusCode.IsUncertain(value.StatusCode) ? ValueQuality.Uncertain
                 : ValueQuality.Bad;
-            return Task.FromResult(new SampledValue(tag.Id, value.Value, DateTimeOffset.UtcNow, quality));
+            return new SampledValue(tag.Id, value.Value, DateTimeOffset.UtcNow, quality);
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception)
         {
-            return Task.FromResult(new SampledValue(tag.Id, null, DateTimeOffset.UtcNow, ValueQuality.Bad));
+            return new SampledValue(tag.Id, null, DateTimeOffset.UtcNow, ValueQuality.Bad);
         }
     }
 

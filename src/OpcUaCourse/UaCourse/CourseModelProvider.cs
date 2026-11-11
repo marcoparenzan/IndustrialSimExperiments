@@ -4,8 +4,15 @@ using OpcUaServerLib;
 
 namespace UaCourse;
 
-public sealed class CourseModelProvider(CoursePlantCoordinator coordinator) : IOpcUaModelProvider
+public sealed class CourseModelProvider : IOpcUaModelProvider
 {
+    private readonly CoursePlantCoordinator coordinator;
+    public CourseModelProvider(CoursePlantCoordinator coordinator)
+    {
+        this.coordinator = coordinator;
+        // Register before StandardServer captures its factory, for Studio as well as the CLI.
+        EncodeableFactory.GlobalFactory.AddEncodeableType(typeof(UaCourse.Models.RecipeData));
+    }
     public string NamespaceUri => PlantNodeManager.NamespaceUri;
     public CustomNodeManager2 CreateNodeManager(IServerInternal server, ApplicationConfiguration configuration)
         => new PlantNodeManager(server, configuration, coordinator);

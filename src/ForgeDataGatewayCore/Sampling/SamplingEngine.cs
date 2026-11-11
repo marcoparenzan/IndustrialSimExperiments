@@ -34,7 +34,10 @@ public sealed class SamplingEngine(Func<string, ISourceClient> resolveClient, IL
             try
             {
                 client = resolveClient(source.Protocol);
+                logger.LogInformation("Connecting source {Source}.", source.Name);
+                var connectionClock = System.Diagnostics.Stopwatch.StartNew();
                 await client.ConnectAsync(source, cancellationToken);
+                logger.LogInformation("Connected source {Source} in {ElapsedMs} ms.", source.Name, connectionClock.Elapsed.TotalMilliseconds);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

@@ -21,6 +21,8 @@ public sealed class MqttUnsPublisher : IAsyncDisposable
     private readonly ILogger<MqttUnsPublisher> logger;
     private readonly MqttClientFactory factory = new();
     private IMqttClient? client;
+    private MqttClientOptions? connectionOptions;
+    public bool IsConnected => client?.IsConnected == true;
     private Task? pumpTask;
     private CancellationTokenSource? cts;
 
@@ -40,13 +42,13 @@ public sealed class MqttUnsPublisher : IAsyncDisposable
         if (client is not null) throw new InvalidOperationException("The MQTT UNS publisher is already running.");
 
         client = factory.CreateMqttClient();
-        var options = new MqttClientOptionsBuilder()
+        connectionOptions = new MqttClientOptionsBuilder()
             .WithClientId(mqttOptions.ClientId)
             .WithTcpServer(mqttOptions.Host, mqttOptions.Port)
             .Build();
         try
         {
-            await client.ConnectAsync(options, cancellationToken);
+            await client.ConnectAsync(connectionOptions, cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -84,7 +86,12 @@ public sealed class MqttUnsPublisher : IAsyncDisposable
                         .WithPayload(payload)
                         .WithRetainFlag()
                         .Build();
-                    await client!.PublishAsync(message, cancellationToken);
+                    if (!client!.IsConnected)
+                    {
+                        await client.ConnectAsync(connectionOptions!, cancellationToken);
+                        logger.LogInformation("MQTT publisher reconnected to {Host}:{Port}.", mqttOptions.Host, mqttOptions.Port);
+                    }
+                    await client.PublishAsync(message, cancellationToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {

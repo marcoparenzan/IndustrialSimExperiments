@@ -9,8 +9,8 @@ dotnet build src/ForgeIndustrial.slnx -c Release
 dotnet test src/ForgeIndustrial.slnx -c Release --no-build -m:1
 dotnet run --project src/ForgeApp -- --help
 dotnet run --project src/ForgeApp -- scripts check-golden ops
-dotnet run --project src/ForgeApp -- scripts benchmark ops 1
-dotnet run --project src/ForgeApp -- scripts benchmark ops 5
+dotnet run --no-build -c Release --project src/ForgeApp -- scripts benchmark ops 1
+dotnet run --no-build -c Release --project src/ForgeApp -- scripts benchmark ops 5
 ```
 
 Tests are serialized across projects with `-m:1` because integration hosts and CPU-heavy oracles otherwise interfere. No tests are skipped. Benchmark uses default runtime settings,1500ticks,dt0.01, mean<=2ms/p95<=4ms; run it in a fresh process without concurrent build/tests. Golden check preserves the three CSVs and abs1e-12/rel1e-6 tolerances. C# golden generation/parity mode is archived in local `forge-csharp-oracle`, not active tooling.
@@ -83,4 +83,5 @@ $old='your-existing-gateway-config.json'; $new=Join-Path $env:LOCALAPPDATA 'Forg
 | ConveyorCs or --legacy | removed; see local oracle tag |
 | UaCourse.Web / DynamicClient | retained documented independent hosts |
 
-Direct diagnostic tool invocation still works: `dotnet run --project src/ForgeScriptingTools -- benchmark ops 5` or `check-golden ops`. It is script-only and never generates fixtures.
+Direct diagnostic tool invocation still works: `dotnet run --no-build -c Release --project src/ForgeScriptingTools -- benchmark ops 5` or `check-golden ops`. It is script-only and never generates fixtures.
+

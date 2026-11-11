@@ -8,7 +8,7 @@ using Spectre.Console.Cli;
 
 if (args.FirstOrDefault() == "scripts") return ForgeScriptingTools.ScriptTools.Run(args.Skip(1).ToArray());
 if (args.FirstOrDefault() == "sim")
-    return await new CommandApp<SimulationCommand>().RunAsync(args.Skip(1).ToArray());
+    return await SimulationCommandLine.RunAsync(args.Skip(1).ToArray(), "forge sim");
 if (args.FirstOrDefault() == "course")
 {
     if (args.ElementAtOrDefault(1) == "list")

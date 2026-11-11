@@ -17,19 +17,19 @@ dotnet build src/ForgeIndustrial.slnx
 dotnet test src/ForgeIndustrial.slnx
 ```
 
-**Where the output goes.** [Directory.Build.props](../Directory.Build.props) sets `ArtifactsPath` to `D:\Dev\BuildArtifacts\IndustrialSimExperiments\build`, so nothing is built inside the repository. Executables are in `build\bin\<Project>\debug\` (for example `build\bin\ForgeSimApp\debug\ForgeSimApp.exe`). Override with `-p:ArtifactsPath=<folder>`.
+**Where the output goes.** [Directory.Build.props](../Directory.Build.props) sets `ArtifactsPath` to `D:\Dev\BuildArtifacts\IndustrialSimExperiments\build`, so nothing is built inside the repository. Executables are in `build\bin\<Project>\debug\` (for example `build\bin\ForgeApp\debug\forge.exe`). Override with `-p:ArtifactsPath=<folder>`.
 
 ## 2. Ports
 
 | Port | Who | What |
 |---|---|---|
-| 4840 | ForgeSimApp | OPC UA server `opc.tcp://localhost:4840/ForgeSim` (SecurityMode None) |
-| 1883 | ForgeSimApp | Embedded MQTT broker, topics `ForgeSim/<machine>/...` |
+| 4840 | forge sim | OPC UA server `opc.tcp://localhost:4840/ForgeSim` (SecurityMode None) |
+| 1883 | forge sim | Embedded MQTT broker, topics `ForgeSim/<machine>/...` |
 | 4841 | OPC UA course server | `opc.tcp://localhost:4841/UaCourse` (SignAndEncrypt) |
 | 5080 | OPC UA course web app | Blazor Server, started with `--urls http://localhost:5080` |
 | 5090 | ForgeApp | Studio, including /gateway |
 
-The course server deliberately uses 4841 so that it can run next to ForgeSimApp.
+The course server deliberately uses 4841 so that it can run next to forge sim.
 
 ## 3. Running things
 
@@ -39,7 +39,7 @@ The course server deliberately uses 4841 so that it can run next to ForgeSimApp.
 dotnet run --project src/ForgeApp -- sim                                        # all protocols, live console dashboard
 dotnet run --project src/ForgeApp -- sim --protocols OpcUa --protocols Mqtt  # no console dashboard
 dotnet run --project src/ForgeApp -- sim --machine Conveyor --duration 10    # default scripted conveyor, 10 s
-dotnet run --project src/ForgeApp -- sim --machine ConveyorCs --duration 10  # temporary C# oracle
+
 dotnet run --project src/ForgeApp -- sim --protocols OpcUa --protocols Mqtt --Commands:Enabled=true
 dotnet run --project src/ForgeApp -- sim --help
 ```
@@ -57,7 +57,7 @@ dotnet run --project src/ForgeApp -- studio                 # /gateway configura
 dotnet run --project src/ForgeApp -- gateway --help          # headless
 ```
 
-Point it at ForgeSimApp's OPC UA endpoint (above) to republish the tags to MQTT as a Unified Namespace. See [FORGE-DATA-GATEWAY.md](../FORGE-DATA-GATEWAY.md).
+Point it at forge sim's OPC UA endpoint (above) to republish the tags to MQTT as a Unified Namespace. See [FORGE-DATA-GATEWAY.md](../FORGE-DATA-GATEWAY.md).
 
 ### The OPC UA course
 
@@ -65,9 +65,9 @@ Full instructions, in English: [docs/opcua-course/README.md](opcua-course/README
 
 ```powershell
 $env:UACOURSE_ARTIFACTS_ROOT = 'D:\Dev\BuildArtifacts\IndustrialSimExperiments\opcua-course'   # optional, see below
-dotnet run --project src/OpcUaCourse/UaCourse -- server
+dotnet run --project src/ForgeApp -- course server
 dotnet run --project src/OpcUaCourse/UaCourse.Web --no-launch-profile --urls http://localhost:5080
-dotnet run --project src/OpcUaCourse/UaCourse -- verify        # needs port 4841 free; runs 13 labs
+dotnet run --project src/ForgeApp -- course verify        # needs port 4841 free; runs 13 labs
 ```
 
 Certificates (including private keys), the exported NodeSet2 and the ASP.NET keys go to `UACOURSE_ARTIFACTS_ROOT`, or to `%LOCALAPPDATA%\UaCourse` when it is not set; never into the repository. Every process of the course must see the same value.
@@ -75,11 +75,11 @@ Certificates (including private keys), the exported NodeSet2 and the ASP.NET key
 ### A VFD, live, in the browser
 
 1. `dotnet run --project src/ForgeApp -- sim --protocols OpcUa`
-2. `dotnet run --project src/OpcUaCourse/UaCourse -- server`
+2. `dotnet run --project src/ForgeApp -- course server`
 3. `dotnet run --project src/OpcUaCourse/UaCourse.Web --no-launch-profile --urls http://localhost:5080`
 4. Open http://localhost:5080/dashboards/vfd
 
-To read the same tags from a console client instead: `dotnet run --project src/OpcUaCourse/UaCourse -- client forgesim`.
+To read the same tags from a console client instead: `dotnet run --project src/ForgeApp -- course client forgesim`.
 
 ## 4. Where generated files go
 
@@ -96,13 +96,16 @@ To read the same tags from a console client instead: `dotnet run --project src/O
 | Symptom | Check |
 |---|---|
 | `NU1103` for `MatSharp.Interpreter` | The local feed in `NuGet.config` must contain `0.1.1-net11-preview.3` |
-| Port 4840 or 4841 already in use | Another ForgeSimApp or course server is running |
+| Port 4840 or 4841 already in use | Another forge sim or course server is running |
 | A remote-command endpoint refuses to start | Command mode accepts loopback endpoints only; use `localhost` or `127.0.0.1` |
 | The console dashboard hangs | It needs an interactive terminal; disable it with `--protocols OpcUa --protocols Mqtt` |
-| VFD dashboard shows "ForgeSimApp unavailable" | Start ForgeSimApp with `--protocols OpcUa` first |
+| VFD dashboard shows "forge sim unavailable" | Start forge sim with `--protocols OpcUa` first |
 | Course `BadCertificateUntrusted` | Processes started with different `UACOURSE_ARTIFACTS_ROOT` values |
 | Gateway UI unstyled | The Tailwind executable is missing (see FORGE-DATA-GATEWAY.md) |
 
 Gateway migration and old-to-new commands: [unified usage](../USAGE.md). Default state: `%LOCALAPPDATA%\Forge\gateway-config.json`; copy old config as documented before first use.
 
+
+
+ConveyorCs is removed. Historical oracle code is available from local tag `forge-csharp-oracle`; it is not an active simulation option.
 

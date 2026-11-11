@@ -26,7 +26,6 @@ public class WireTests
     [Fact]
     public async Task ScriptProviderPreservesCourseSecurityAndTransactionalWireMethods()
     {
-        EncodeableFactory.GlobalFactory.AddEncodeableType(typeof(RecipeData));
         using var plant = new CoursePlantCoordinator();
         using var server = new ModelProviderServer([new CourseModelProvider(plant)], CourseModelProvider.Properties);
         var app = await Configuration.CreateAsync(true); await app.Start(server);

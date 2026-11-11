@@ -21,7 +21,7 @@ dotnet run --project src/ForgeApp -- sim --machine Conveyor --protocols OpcUa --
 dotnet run --project src/ForgeApp -- course list
 dotnet run --project src/ForgeApp -- course verify
 dotnet run --project src/ForgeApp -- scripts check-golden ops
-dotnet run --project src/ForgeApp -- scripts benchmark ops 5
+dotnet run --no-build -c Release --project src/ForgeApp -- scripts benchmark ops 5
 ```
 
 - `studio`: loopback web UI on 5090; machine protocols start when selected.
@@ -48,3 +48,4 @@ The local tag `forge-csharp-oracle` preserves the last C#-models commit; `Convey
 - [Course](docs/opcua-course/README.md): 21 lessons and runnable experiments.
 - [Conveyor](CONVEYOR.md), [VFD](docs/vfd/VFD.md), [gateway](FORGE-DATA-GATEWAY.md): domain references.
 - [Roadmap](docs/ROADMAP.md): sandbox, typed VFD, other languages and retained legacy-web gaps.
+
