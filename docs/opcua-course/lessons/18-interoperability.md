@@ -1,5 +1,7 @@
 # NodeSet, companion specifications, diagnostics and the final project
 
+> **Forge course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/ForgeApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantServer.cs` is the retained address-space/reference source and the `--legacy` rollback implementation, not the default simulation. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `forgesim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
 ## Concepts
 
 A shared model describes meaning and contracts beyond the transport. NodeSet2 allows nodes and dependencies to be distributed; companion specifications model specific domains. Before inventing a PumpType check the official models suited to the domain. Conformance and interoperability require independent clients and behavior tests.

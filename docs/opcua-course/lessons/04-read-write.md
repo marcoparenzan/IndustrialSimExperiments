@@ -1,5 +1,18 @@
 # Read, Write, quality, timestamps and batches
 
+> **Forge course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/ForgeApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantServer.cs` is the retained address-space/reference source and the `--legacy` rollback implementation, not the default simulation. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `forgesim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
+## Runnable baseline
+
+With the Forge course server running:
+
+```powershell
+dotnet run --project src/ForgeApp -- course client write
+dotnet run --project src/ForgeApp -- course client errors
+```
+
+Expect validated Setpoint readback and rejected invalid/read-only writes. Study the coordinator validation and `PlantNodeManager.Binding.cs` before changing any callback.
+
 ## Concepts
 
 Read can request several attributes of several nodes in the same call. Every result has its own StatusCode. MaxAge is a freshness request, not a polling rate. SourceTimestamp indicates the time attributed to the datum by the source; ServerTimestamp the time associated by the server with handling the datum. Non-Value attributes can have different or empty timestamps.

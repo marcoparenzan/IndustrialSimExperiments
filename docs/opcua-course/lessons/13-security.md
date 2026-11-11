@@ -1,5 +1,15 @@
 # Certificates, identity, authorization and audit
 
+> **Forge course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/ForgeApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantServer.cs` is the retained address-space/reference source and the `--legacy` rollback implementation, not the default simulation. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `forgesim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
+## Runnable baseline
+
+```powershell
+dotnet run --project src/ForgeApp -- course client read
+```
+
+Inspect the secured session against the course server. This tests channel security, not user roles. The generic Conveyor simulation in lesson 19 deliberately uses None on loopback with commands OFF by default; it is not the course endpoint and not a production authorization example.
+
 ## Concepts
 
 The application certificate identifies the peer; UserIdentity identifies the user. SecurityPolicy and MessageSecurityMode protect the channel. AccessLevel is a capability of the node, UserAccessLevel depends on the user. A role can authorize Read but forbid Write and Call. Audit and diagnostic logs have different purposes.

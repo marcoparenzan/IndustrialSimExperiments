@@ -1,5 +1,7 @@
 # From the tag to the information model
 
+> **Forge course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/ForgeApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantServer.cs` is the retained address-space/reference source and the `--legacy` rollback implementation, not the default simulation. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `forgesim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
 ## Concepts
 
 An OPC UA datum is not just a number. A DataValue associates Value, StatusCode, SourceTimestamp and ServerTimestamp. A Variable exposes type and access attributes; an Object groups components; a Method describes a call. The client can discover this information without knowing a register map. Our cell uses Reactor1 as the object, Temperature as the variable and Start as the method.
@@ -27,9 +29,9 @@ Estimated time: 60–90 minutes. You need the basics of C#, but no OPC UA experi
 Open [PlantServer.cs](../../../src/OpcUaCourse/UaCourse/PlantServer.cs), [Program.cs](../../../src/OpcUaCourse/UaCourse/Program.cs) and [Synoptic.razor](../../../src/ForgeScreensLib/Synoptic.razor). Start the server from the repository root first and then the client:
 
 ```powershell
-dotnet run --project src/OpcUaCourse/UaCourse -- server
+dotnet run --project src/ForgeApp -- course server
 # Second terminal
-dotnet run --project src/OpcUaCourse/UaCourse -- client read
+dotnet run --project src/ForgeApp -- course client read
 ```
 
 The client does not create a sensor: it asks the server for the attributes of a node that already exists. The browser does not create the industrial process: it represents the state that the server publishes. This separation allows the simulator to be replaced by a real source while keeping, if the contract stays compatible, the same client.

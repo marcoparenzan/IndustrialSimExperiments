@@ -27,3 +27,9 @@ What exists today is described in the [README](../README.md), [docs/vfd/VFD.md](
 12. An automated test for the OPC UA adapter (start it, browse, read, check there are no duplicate references).
 13. Browser tests in the repository (the course has `check-layout.cjs`, which needs the Playwright npm package that is not installed here).
 14. Replace the full Bootstrap distribution of the course web app (about 8 MB with source maps) with the files it really uses.
+
+## Planner decisions after CP-S9b
+
+- Two OPC UA server instances are retained so course SignAndEncrypt is not weakened by the simulator's None policy; combined single-server hosting is dropped.
+- Typed VFD / option C is deferred to **S9d**, pending planner decision after removal preparation. No generated VfdType exists today.
+- S10a is preparation only until the planner approves expanded-branch assertions and the explicit removal list. PlantServer/--legacy and device C# reference libraries remain in the tree for now.

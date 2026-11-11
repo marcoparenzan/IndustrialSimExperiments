@@ -1,5 +1,7 @@
 # Custom types: RecipeDataType, encoding and a dynamic client
 
+> **Forge course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/ForgeApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantServer.cs` is the retained address-space/reference source and the `--legacy` rollback implementation, not the default simulation. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `forgesim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
 This lesson implements a custom UA type, a structured Variable, a Method that receives the structure and a subscription on the composite value. It includes two clients: one knows the C# class; the other builds the type from the metadata of the server, without depending on the simulator's DLL.
 
 ## Goals, prerequisites and code
@@ -23,13 +25,13 @@ From the repository root, restore the dependencies and build. Stop the processes
 ```powershell
 dotnet restore src/ForgeIndustrial.slnx
 dotnet build src/ForgeIndustrial.slnx --no-restore
-dotnet run --project src/OpcUaCourse/UaCourse --no-build -- server
+dotnet run --project src/ForgeApp -- course server
 ```
 
 In a second terminal:
 
 ```powershell
-dotnet run --project src/OpcUaCourse/UaCourse --no-build -- client custom-types
+dotnet run --project src/ForgeApp -- course client custom-types
 dotnet run --project src/OpcUaCourse/UaCourse.DynamicClient --no-build
 ```
 

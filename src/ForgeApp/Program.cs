@@ -10,6 +10,12 @@ if (args.FirstOrDefault() == "sim")
     return await new CommandApp<SimulationCommand>().RunAsync(args.Skip(1).ToArray());
 if (args.FirstOrDefault() == "course")
 {
+    if (args.ElementAtOrDefault(1) == "list")
+    {
+        var root = Path.Combine(Directory.GetParent(StudioRuntime.ResolveRoot(null))!.FullName, "docs", "opcua-course", "lessons");
+        foreach (var lesson in new CourseCatalog(root).Lessons) Console.WriteLine($"{lesson.Number:D2} {lesson.Title} · {string.Join(", ", lesson.Labs)}");
+        return 0;
+    }
     var entry = typeof(UaCourse.Lessons).Assembly.EntryPoint!;
     var result = entry.Invoke(null, [args.Skip(1).ToArray()]);
     if (result is Task task) await task;
@@ -33,6 +39,9 @@ builder.Services.AddSingleton<StudioRuntime>();
 builder.Configuration["Gateway:ConfigPath"] ??= Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Forge", "gateway-config.json");
 builder.Services.AddForgeGateway(builder.Configuration);
 builder.Services.AddScoped<QueryService>();
+builder.Services.AddSingleton<CourseCatalog>();
+builder.Services.AddSingleton<ICourseCommandRunner, CourseCommandRunner>();
+builder.Services.AddSingleton<ICourseExecution, CourseExecution>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<StudioFileService>();
 builder.Services.AddServerSideBlazor().AddHubOptions(options => options.MaximumReceiveMessageSize = 2 * 1024 * 1024);

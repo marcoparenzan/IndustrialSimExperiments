@@ -1,5 +1,7 @@
 # Address space, references and namespaces
 
+> **Forge course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/ForgeApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantServer.cs` is the retained address-space/reference source and the `--legacy` rollback implementation, not the default simulation. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `forgesim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
 ## Concepts
 
 The address space is a graph. Organizes expresses organization, HasComponent composition, HasProperty metadata, HasTypeDefinition the type of the instance and HasSubtype inheritance. BrowseName is a QualifiedName used in paths; DisplayName is localizable and serves presentation. NodeId identifies a node in the context of the server.
@@ -25,8 +27,8 @@ A graph can have several parents and cycles. Do not assume that Browse returns a
 Estimated time: 90 minutes. You will learn to read a graph of nodes, handle pagination and resolve relative paths. Labs: [RunBrowse.cs](../../../src/OpcUaCourse/UaCourse/Labs/RunBrowse.cs) and [RunPaths.cs](../../../src/OpcUaCourse/UaCourse/Labs/RunPaths.cs).
 
 ```powershell
-dotnet run --project src/OpcUaCourse/UaCourse -- client browse
-dotnet run --project src/OpcUaCourse/UaCourse -- client paths
+dotnet run --project src/ForgeApp -- course client browse
+dotnet run --project src/ForgeApp -- course client paths
 ```
 
 ## Identity, name and presentation

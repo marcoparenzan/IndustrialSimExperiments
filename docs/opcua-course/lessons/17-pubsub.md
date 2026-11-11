@@ -1,5 +1,7 @@
 # PubSub, DataSets and transports
 
+> **Forge course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/ForgeApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantServer.cs` is the retained address-space/reference source and the `--legacy` rollback implementation, not the default simulation. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `forgesim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
 ## Concepts
 
 Design deep-dive. Client/server subscriptions use Session, MonitoredItem and Publish. OPC UA PubSub uses Publisher, DataSetWriter, WriterGroup and Subscriber with messages and metadata. UDP/UADP and MQTT/JSON are possible combinations of transport and encoding: they are not a flag change of the Session.

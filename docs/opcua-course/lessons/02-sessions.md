@@ -1,5 +1,17 @@
 # Discovery, endpoints, SecureChannel and Session
 
+> **Forge course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/ForgeApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantServer.cs` is the retained address-space/reference source and the `--legacy` rollback implementation, not the default simulation. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `forgesim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
+## Runnable baseline
+
+With the Forge course server running:
+
+```powershell
+dotnet run --project src/ForgeApp -- course client read
+```
+
+Inspect the session security line and the DataValue status/timestamps, not just the numeric value. For this chapter the runnable baseline is Read; advanced or UI exercises below do not add CLI subcommands.
+
 ## Concepts
 
 Discovery describes endpoints, security policies, modes and user tokens. The SecureChannel protects the messages; the Session keeps the application context. A Subscription belongs to a Session but has a lifecycle of its own. If TCP drops, the session is not necessarily lost immediately: the timeout and the recovery strategies matter.

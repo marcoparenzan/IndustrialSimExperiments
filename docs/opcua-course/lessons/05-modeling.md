@@ -1,5 +1,17 @@
 # ObjectType, VariableType and modeling rules
 
+> **Forge course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/ForgeApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantServer.cs` is the retained address-space/reference source and the `--legacy` rollback implementation, not the default simulation. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `forgesim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
+## Runnable baseline
+
+With the Forge course server running:
+
+```powershell
+dotnet run --project src/ForgeApp -- course client model
+```
+
+Expect matching type/instance DataTypes, a HasTypeDefinition link and the Mandatory rule. `CourseModelProvider` reuses the course NodeManager declarations; the generic simulation adapter does not infer ReactorType from script tag names.
+
 ## Concepts
 
 An ObjectType is a navigable contract, different from a C# class. ReactorType derives from BaseObjectType, declares Temperature and marks it Mandatory. A property of the instance that is not declared in the type can be an extension; a conforming instance must materialize the mandatory children. ModellingRule is not a simple application attribute: it is a reference to a standard object.

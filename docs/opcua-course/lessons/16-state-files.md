@@ -1,5 +1,15 @@
 # State machines, FileType and process contracts
 
+> **Forge course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/ForgeApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantServer.cs` is the retained address-space/reference source and the `--legacy` rollback implementation, not the default simulation. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `forgesim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
+## Runnable baseline (not FileType support)
+
+```powershell
+dotnet run --project src/ForgeApp -- course client method-errors
+```
+
+With the course server running, inspect Start's precondition and unchanged state after a rejected recipe. This demonstrates the process contract that a future StateMachineType/FileType design must preserve. No FileType nodes or file-transfer CLI lab are implemented.
+
 ## Concepts
 
 Design deep-dive. StateMachineType makes states and transitions explicit; CurrentState and LastTransition are navigable data. FileType exposes Open/Read/Write/Close with a handle, Size and permissions. These contracts avoid invented methods and blobs without shared semantics.

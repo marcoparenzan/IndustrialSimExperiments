@@ -1,5 +1,21 @@
 # Modular synoptics and the Blazor lifecycle
 
+> **Forge course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/ForgeApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantServer.cs` is the retained address-space/reference source and the `--legacy` rollback implementation, not the default simulation. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `forgesim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
+## Runnable baseline and optional retained web
+
+```powershell
+dotnet run --project src/ForgeApp -- course client subscribe
+```
+
+Run this against the Forge course server before adding a browser. For the **optional retained legacy-web** exercise only, start the separate web process:
+
+```powershell
+dotnet run --project src/OpcUaCourse/UaCourse.Web --no-launch-profile --urls http://localhost:5080
+```
+
+Open `/dashboards/water` on port 5080. This is the retained UA-session UI, not Forge Studio or the upcoming CourseArea. Reconnection and command UI code below belongs to that retained app. The layout runner needs an independently installed Playwright environment and is not a core CLI lab.
+
 ## Concepts
 
 The browser does not open opc.tcp sockets: the ASP.NET backend keeps the UA client and distributes the state to the Blazor circuit. A catalog separates coordinates and node names from the protocol logic. Rendering updates the view, the subscription updates the snapshot. These are two different rates.

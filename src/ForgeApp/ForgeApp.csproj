@@ -4,5 +4,6 @@
 <ItemGroup><AssemblyMetadata Include="DevelopmentOpsRoot" Value="$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../ops'))" /></ItemGroup>
 <ItemGroup>
   <PackageReference Include="BlazorMonaco" Version="3.5.0" />
+  <PackageReference Include="Markdig" Version="0.40.0" />
 </ItemGroup>
 </Project>

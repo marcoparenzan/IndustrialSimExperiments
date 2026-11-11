@@ -1,5 +1,18 @@
 # Variant, arrays, ExtensionObject and standard structures
 
+> **Forge course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/ForgeApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantServer.cs` is the retained address-space/reference source and the `--legacy` rollback implementation, not the default simulation. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `forgesim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
+## Runnable baseline
+
+With the Forge course server running:
+
+```powershell
+dotnet run --project src/ForgeApp -- course client types
+dotnet run --project src/ForgeApp -- course client ranges
+```
+
+Expect the standard Range structure, the Profile array and a rejected out-of-bounds IndexRange. Profile and BatchRecipe remain UA read-only; internal script/coordinator write support does not widen the UA access contract.
+
 ## Concepts
 
 Variant carries UA built-in types, scalars and arrays. ValueRank describes whether a value is a scalar or an array and how many dimensions it has. ExtensionObject encapsulates a structure with its encoding identifier and either an encoded or an already decoded representation. Not every ExtensionObject can be cast right away to a known C# class.

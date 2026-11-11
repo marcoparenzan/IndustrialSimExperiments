@@ -1,5 +1,17 @@
 # Subscriptions, MonitoredItems, Publish and deadband
 
+> **Forge course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/ForgeApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantServer.cs` is the retained address-space/reference source and the `--legacy` rollback implementation, not the default simulation. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `forgesim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
+## Runnable baseline
+
+With the Forge course server running:
+
+```powershell
+dotnet run --project src/ForgeApp -- course client subscribe
+```
+
+Expect a created MonitoredItem and a notification before the ten-second timeout. A notification count is not the simulation tick count. The provider publishes coordinator snapshots rather than asking a script engine to run from a UA callback.
+
 ## Concepts
 
 SamplingInterval concerns the measurement or sampling of the node; PublishingInterval the pace of the Publish responses. QueueSize limits the pending notifications per item. DiscardOldest decides which sample to sacrifice when the queue is full. The server can revise the requested parameters. The SDK client keeps Publish requests outstanding to receive notifications.
