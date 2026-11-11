@@ -9,12 +9,13 @@ public class HmiTests
     [Fact] public async Task HotspotStopsMachineAndPanelValidates()
     {
         await using var runtime=StudioTests.Runtime();runtime.OpcUa=false;await runtime.ApplyAsync("Conveyor");await runtime.Host.StartAsync();
+        await TestWait.UntilAsync(() => Convert.ToDouble(runtime.Host.Snapshot.Values.GetValueOrDefault("Segments.Segment0.Vfd.OutputFrequency")) >= 29, "drive reaches operating frequency", TimeSpan.FromSeconds(15));
         using var context=new TestContext();context.Services.AddSingleton(runtime);context.Services.AddSingleton<ISignalSource>(runtime);context.Services.AddSingleton<SignalSources>();
         var page=context.RenderComponent<Hmi>(p=>p.Add(x=>x.Screen,"vfd"));
         Assert.Contains("DC bus",page.Markup);Assert.Contains("Command panel",page.Markup);
         await page.FindAll("button.hotspot")[0].ClickAsync(new());
         page.WaitForAssertion(()=>Assert.Contains("Good",page.Markup));
-        await Task.Delay(500);
+        await TestWait.UntilAsync(() => Convert.ToDouble(runtime.Host.Snapshot.Values["Segments.Segment0.Vfd.OutputFrequency"]) == 0, "Stop ramp completes", TimeSpan.FromSeconds(15));
         Assert.True(Convert.ToDouble(runtime.Host.Snapshot.Values["Segments.Segment0.Vfd.OutputFrequency"]) < 30);
         Assert.Contains("SetTargetFrequency",page.Markup);
         await runtime.Host.StopAsync();

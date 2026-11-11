@@ -19,7 +19,7 @@ public class EndToEndTests
         runtime.OpcUaAllowCommands = enabled;
         await runtime.ApplyAsync("Conveyor");
         await runtime.Host.StartAsync();
-        await Task.Delay(4000);
+        await TestWait.UntilAsync(() => Convert.ToDouble(runtime.Host.Snapshot.Values.GetValueOrDefault("Segments.Segment0.Vfd.OutputFrequency")) >= 29, "drive reaches operating frequency", TimeSpan.FromSeconds(15));
         var config = new ApplicationConfiguration
         {
             ApplicationName = "Forge.S7e.Client", ApplicationUri = "urn:Forge:S7e:Client", ApplicationType = ApplicationType.Client,

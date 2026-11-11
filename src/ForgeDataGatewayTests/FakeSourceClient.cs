@@ -61,6 +61,8 @@ internal sealed class FailingConnectSourceClient : ISourceClient
 /// used to verify a persistently failing tag doesn't crash the sampling loop or the engine.</summary>
 internal sealed class FailingReadSourceClient : ISourceClient
 {
+    private int readCount;
+    public int ReadCount => Volatile.Read(ref readCount);
     public string Protocol => "FailingRead";
     public bool Connected { get; private set; }
 
@@ -74,7 +76,7 @@ internal sealed class FailingReadSourceClient : ISourceClient
         => throw new NotSupportedException();
 
     public Task<SampledValue> ReadAsync(TagDefinition tag, CancellationToken cancellationToken = default)
-        => throw new Opc.Ua.ServiceResultException(Opc.Ua.StatusCodes.BadServerHalted);
+        { Interlocked.Increment(ref readCount); throw new Opc.Ua.ServiceResultException(Opc.Ua.StatusCodes.BadServerHalted); }
 
     public Task DisconnectAsync(CancellationToken cancellationToken = default)
     {

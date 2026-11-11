@@ -16,7 +16,8 @@ public class StudioTests
         Assert.Contains("Conveyor", runtime.Host.AvailableMachines);
         runtime.OpcUa = false; await runtime.ApplyAsync("Conveyor");
         Assert.Empty(runtime.Host.EnabledProtocols);
-        await runtime.Host.StartAsync(); await Task.Delay(80);
+        await runtime.Host.StartAsync();
+        await TestWait.UntilAsync(() => runtime.Host.Snapshot.SimulationTime > 0, "first simulation tick");
         Assert.True(runtime.Host.Snapshot.SimulationTime > 0);
         await Assert.ThrowsAsync<InvalidOperationException>(() => runtime.ApplyAsync("Conveyor"));
         await runtime.Host.StopAsync();

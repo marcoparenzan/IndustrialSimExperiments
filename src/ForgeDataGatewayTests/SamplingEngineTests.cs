@@ -105,7 +105,10 @@ public sealed class SamplingEngineTests
             // If the read exception propagated out of the sample loop unhandled, StopAsync's
             // Task.WhenAll(sampleLoops) below would rethrow it and fail this test - exactly the
             // BadServerHalted crash this fix addresses. Waiting a few ticks proves the loop survives.
-            await Task.Delay(50);
+            // Failed reads are not enqueued; observe two actual read attempts.
+            var deadline = DateTime.UtcNow.AddSeconds(5);
+            while (failingClient.ReadCount < 2 && DateTime.UtcNow < deadline) await Task.Delay(10);
+            Assert.True(failingClient.ReadCount >= 2);
             Assert.True(failingClient.Connected);
         }
         finally
