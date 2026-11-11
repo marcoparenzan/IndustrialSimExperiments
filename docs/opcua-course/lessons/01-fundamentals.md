@@ -1,6 +1,6 @@
 # From the tag to the information model
 
-> **Forge course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/ForgeApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantServer.cs` is the retained address-space/reference source and the `--legacy` rollback implementation, not the default simulation. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `forgesim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+> **Forge course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/ForgeApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantNodeManager.cs` contains the readable SDK address-space construction; physical stepping belongs to the scripts. The production `PlantServer`/`--legacy` path is removed; historical C# physics is archived in local tag `forge-csharp-oracle`. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `forgesim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
 
 ## Concepts
 
@@ -26,7 +26,7 @@ A read can succeed with Uncertain or Bad quality; do not treat a successful tran
 
 Estimated time: 60–90 minutes. You need the basics of C#, but no OPC UA experience. At the end you must be able to tell apart the identity of a node, the type of its value, the quality of the data and an application operation.
 
-Open [PlantServer.cs](../../../src/OpcUaCourse/UaCourse/PlantServer.cs), [Program.cs](../../../src/OpcUaCourse/UaCourse/Program.cs) and [Synoptic.razor](../../../src/ForgeScreensLib/Synoptic.razor). Start the server from the repository root first and then the client:
+Open [PlantNodeManager.cs](../../../src/OpcUaCourse/UaCourse/PlantNodeManager.cs), [Program.cs](../../../src/OpcUaCourse/UaCourse/Program.cs) and [Synoptic.razor](../../../src/ForgeScreensLib/Synoptic.razor). Start the server from the repository root first and then the client:
 
 ```powershell
 dotnet run --project src/ForgeApp -- course server
@@ -96,3 +96,4 @@ The number can stay identical while the quality changes: a disconnected sensor m
 Reference: [Address Space Model, Part 3](https://reference.opcfoundation.org/Core/Part3/).
 
 [Index](README.md) · [Using the samples](../USAGE.md) · [Architecture](../ARCHITECTURE.md)
+

@@ -1,62 +1,86 @@
-# Forge studio and gateway
+# Forge usage
+
+Run from the checkout with the .NET11 SDK. `forge` below is the built executable; the development equivalent is `dotnet run --project src/ForgeApp --` followed by the same arguments.
+
+## Build and check
+
+```powershell
+dotnet build src/ForgeIndustrial.slnx -c Release
+dotnet test src/ForgeIndustrial.slnx -c Release --no-build -m:1
+dotnet run --project src/ForgeApp -- --help
+dotnet run --project src/ForgeApp -- scripts check-golden ops
+dotnet run --project src/ForgeApp -- scripts benchmark ops 1
+dotnet run --project src/ForgeApp -- scripts benchmark ops 5
+```
+
+Tests are serialized across projects with `-m:1` because integration hosts and CPU-heavy oracles otherwise interfere. No tests are skipped. Benchmark uses default runtime settings,1500ticks,dt0.01, mean<=2ms/p95<=4ms; run it in a fresh process without concurrent build/tests. Golden check preserves the three CSVs and abs1e-12/rel1e-6 tolerances. C# golden generation/parity mode is archived in local `forge-csharp-oracle`, not active tooling.
+
+## Studio and ports
 
 ```powershell
 dotnet run --project src/ForgeApp -- studio
-# Explicit scripts and gateway state paths:
-dotnet run --project src/ForgeApp -- studio --Ops:Root=D:\path\ops --Gateway:ConfigPath=D:\state\gateway.json
 ```
 
-Studio defaults to loopback port 5090. `/hmi` redirects to the selected machine's first screen. Scripts are discovered above the working directory and executable; development builds also carry a fallback to the source checkout because build outputs are stored outside it. For deployment, provide `--Ops:Root` or put the complete `ops/` tree beside the executable.
-
-## In-process gateway
-
-Open `/gateway` for status and Start/Stop. **Create local studio source** uses the simulator's current OPC UA endpoint and adds ten VFD tags without duplicating existing ones. Start the Conveyor and its OPC UA protocol first. Configure an MQTT broker on the Namespace & MQTT page; the simulator's MQTT protocol can provide a demo broker.
-
-| Page | Purpose |
+| Port/path | Purpose |
 |---|---|
-| `/gateway` | Lifecycle and local source creation |
-| `/gateway/sources` | Add/remove protocol endpoints and enable sampling |
-| `/gateway/tags` | Enable/remove tags and inspect live value, quality and timestamp |
-| `/gateway/browse` | Browse OPC UA and add a discovered node as a tag |
-| `/gateway/settings` | UNS topic template, hierarchy and MQTT configuration |
+| localhost:5090 | Studio: Machines,Files,Query,Gateway,Course |
+| /hmi | Redirect to selected machine's first screen |
+| /hmi/vfd,/hmi/reactor,/hmi/water | Local live synoptics |
+| /course,/course/1 through /course/21 | Lessons and whitelisted Run buttons |
+| localhost:4840/ForgeSim | Local-demo generic OPC UA,None |
+| localhost:4841/UaCourse | Separate course server,SignAndEncrypt |
+| localhost:1883 | Optional simulator MQTT demo broker |
+| localhost:5080 | Retained UaCourse.Web reference host,not Studio |
 
-Saving configuration preserves the gateway's explicitly stopped/running state. Gateway state defaults to `%LOCALAPPDATA%\Forge\gateway-config.json`, outside the checkout; override with `--Gateway:ConfigPath` (absolute path). `--Gateway:AutoStart=false` prevents startup sampling.
+Studio script lookup walks parents of working/executable directories and uses a development source fallback. Deploy with a complete `ops/` tree or specify `--Ops:Root=<absolute directory>`. Gateway config defaults to `%LOCALAPPDATA%\Forge\gateway-config.json`; override with absolute `--Gateway:ConfigPath`. Course server uses `FORGE_OPS_ROOT`, parent discovery and source fallback; see [course usage](docs/opcua-course/USAGE.md).
 
-## Headless gateway
+Files can edit existing `.m/.json/.svg/.md` ops files (UTF8,1MiB limit), parse syntax, atomically save and reload from t=0. Traversal/symlinks are rejected. **Scripts run with process privileges; no sandbox.** Default Kestrel binding is loopback. Non-loopback editing/reload is disabled unless `Ops:AllowRemoteEditing=true`; gateway/Course network controls remain guarded. Do not expose to untrusted users.
+
+## Headless simulation
+
+```powershell
+dotnet run --project src/ForgeApp -- sim --machine Conveyor --protocols OpcUa --duration 5
+```
+
+Preserved switches: `-m/--machine`, repeated `-p/--protocols` (`OpcUa`,`Mqtt`,`Console`), `--step-seconds`, `-s/--speed-factor`, `-d/--duration`, `--opcua-endpoint`, `--mqtt-port`, `--mqtt-topic-root`, `--console-refresh-ms`, `--Commands:Enabled`/`--commands-enabled`. Duration is simulated seconds;0runs untilCtrl+C. Configuration defaults live in embedded `ForgeSimulationLib/simulation.defaults.json`; `FORGESIM_` environment overrides remain. `FORGESIM_Ops__Root` supplies a deployment script root. Commands defaultOFF; enabling requires loopback OPC UA/MQTT endpoints.
+
+ConveyorCs is **removed**, not redirected to another physics model. Retrieve historical C# code from the local tag SHA in [OPENPOINTS](docs/OPENPOINTS.md).
+
+## Course
+
+```powershell
+dotnet run --project src/ForgeApp -- course list
+dotnet run --project src/ForgeApp -- course verify
+```
+
+Standalone course server/client lab commands are listed in [course usage](docs/opcua-course/USAGE.md). Verification owns its server,13labs/38assertions. Studio Run starts its owned server; stop an external course server first. `--legacy` is removed. UaCourse.Web remains for full structured-recipe editing,live events and connection recovery; DynamicClient remains an independent decoding gate.
+
+## Gateway
 
 ```powershell
 dotnet run --project src/ForgeApp -- gateway --help
-dotnet run --project src/ForgeApp -- gateway --config D:\state\gateway.json --mqtt-host localhost --mqtt-port 1883 --duration 10 --dashboard
+dotnet run --project src/ForgeApp -- gateway --config ops/gateway/example-config.json --duration 5 --dashboard
 ```
 
-The old CLI options remain: `-c`/`--config`, `--mqtt-host`, `--mqtt-port`, `-d`/`--duration`, `--dashboard`. Zero duration runs until Ctrl+C. Broker overrides are not persisted; dashboard rendering is suppressed for redirected/non-interactive output.
+Start the simulator's OPC UA/MQTT endpoints first for real publication. The example is a template; use your saved config for your source IDs. Switches `-c/--config`,`--mqtt-host`,`--mqtt-port`,`-d/--duration`,`--dashboard` remain. Overrides are not persisted; dashboard is suppressed with redirected output. Broker absence is a warning,not successful publication.
 
-## Migration from the retired gateway hosts
-
-| Old invocation/location | Unified replacement |
-|---|---|
-| `dotnet run --project src/ForgeDataGatewayCli -- <options>` | `dotnet run --project src/ForgeApp -- gateway <options>` (or `forge gateway <options>`) |
-| `dotnet run --project src/ForgeDataGatewayApp` / old port 5080 | `forge studio`, then `http://localhost:5090/gateway` |
-| old Sources/Tags/Browse/Namespace settings | `/gateway/sources`, `/gateway/tags`, `/gateway/browse`, `/gateway/settings` |
-
-All CLI switches listed above retain their meanings. **Your old configuration is not deleted or overwritten.** The new default is exactly `%LOCALAPPDATA%\Forge\gateway-config.json` (on this workstation `C:\Users\marco\AppData\Local\Forge\gateway-config.json`), used by both studio and headless gateway. Before first use, copy your existing JSON from beside the old executable to that location, or continue using it with `--config <old-path>` (headless) / `--Gateway:ConfigPath=<old-path>` (studio).
-
-One-line PowerShell migration, preserving the old file and refusing to overwrite an existing destination:
+Existing gateway config can continue to be used via explicit path, or copied to the new default; never overwrite without comparing. One-line safe migration (replace `$old` with your existing path before executing):
 
 ```powershell
-$old='D:\path\to\old\gateway-config.json'; $new=Join-Path $env:LOCALAPPDATA 'Forge\gateway-config.json'; New-Item (Split-Path $new) -ItemType Directory -Force | Out-Null; if(Test-Path $new){throw 'Destination already exists; compare configs first'}; Copy-Item $old $new
+$old='your-existing-gateway-config.json'; $new=Join-Path $env:LOCALAPPDATA 'Forge\gateway-config.json'; New-Item (Split-Path $new) -ItemType Directory -Force | Out-Null; if(Test-Path $new){throw 'Compare existing config first'}; Copy-Item $old $new
 ```
 
-The old app and CLI are retired after CP-G approval; the core engine and its tests remain. The detailed protocol reference is `FORGE-DATA-GATEWAY.md`.
+## Command migration
 
-Gateway pages are disabled outside loopback requests/listeners and show a privilege/network warning rather than rendering network-client controls. Keep Studio's default loopback binding; do not expose it to untrusted networks.
+| Historical host/command | Active replacement |
+|---|---|
+| ForgeSimApp options | forge sim options (shared library,old project removed) |
+| UaCourse server/client/verify | forge course server/client/verify (explicit API) |
+| ForgeDataGatewayApp/Cli | forge studio /gateway or forge gateway |
+| ForgeScriptingTools benchmark | forge scripts benchmark root segments |
+| ForgeScriptingTools parity/golden-generation | removed; historical tag only |
+| Golden validation | forge scripts check-golden root |
+| ConveyorCs or --legacy | removed; see local oracle tag |
+| UaCourse.Web / DynamicClient | retained documented independent hosts |
 
-## Shared CSS build
-
-Keep the Tailwind standalone executable at `ops/tools/tailwindcss.exe` (untracked). `Directory.Build.targets` generates ignored `src/ForgeScreensLib/wwwroot/forge.css` before static-asset discovery, with Release minification. Builds therefore do not modify tracked CSS. No committed fallback CSS exists; if the binary is missing, supply it before running the UI.
-
-## Scripted Reactor and Water demos (S9a)
-
-In Machines select Reactor or Water, Apply, then Start. Open `/hmi/reactor` or `/hmi/water`; use Start in the HMI command panel to set the course-style run latch. Water measurements evolve every 500 ms, while its totalizer advances only with the latch ON. Reactor heats toward its setpoint when ON and cools toward 20 °C when OFF. ApplyRecipe accepts a target from 20 to 90 °C.
-
-Scripts/HMI definitions live under `ops/machines/reactor` and `ops/machines/water` and can be opened in Files. They reproduce course stepping, not a physically validated process plant. The standalone machines have independent run latches; S9b proposes a synchronized composite course plant and preservation of the course's structured recipe/events/wire contract. The script-backed course provider is implemented through S9b step 3 and awaits CP-S9b review; see [ARCHITECTURE.md](ARCHITECTURE.md). `forge course server` and `forge course verify` now use it by default. Add `--legacy` to use the retained original server. The course endpoint stays on localhost:4841 with SignAndEncrypt; generic simulator commands remain disabled by default on its separate server.
+Direct diagnostic tool invocation still works: `dotnet run --project src/ForgeScriptingTools -- benchmark ops 5` or `check-golden ops`. It is script-only and never generates fixtures.

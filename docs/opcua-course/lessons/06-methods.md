@@ -1,6 +1,6 @@
 # Methods, arguments and the semantics of commands
 
-> **Forge course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/ForgeApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantServer.cs` is the retained address-space/reference source and the `--legacy` rollback implementation, not the default simulation. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `forgesim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+> **Forge course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/ForgeApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantNodeManager.cs` contains the readable SDK address-space construction; physical stepping belongs to the scripts. The production `PlantServer`/`--legacy` path is removed; historical C# physics is archived in local tag `forge-csharp-oracle`. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `forgesim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
 
 ## Runnable baseline
 
@@ -35,7 +35,7 @@ A Call timeout does not prove that the command was not executed. Avoid blind ret
 
 ## Goals and lab
 
-Estimated time: 90 minutes. Read [RunMethods.cs](../../../src/OpcUaCourse/UaCourse/Labs/RunMethods.cs) and the MethodState callbacks in [PlantServer.cs](../../../src/OpcUaCourse/UaCourse/PlantServer.cs). Run client methods with the server running and observe the new events in the web app.
+Estimated time: 90 minutes. Read [RunMethods.cs](../../../src/OpcUaCourse/UaCourse/Labs/RunMethods.cs) and the MethodState callbacks in [PlantNodeManager.cs](../../../src/OpcUaCourse/UaCourse/PlantNodeManager.cs). Run client methods with the server running and observe the new events in the web app.
 
 ## A remote call has a public contract
 
@@ -88,3 +88,4 @@ Call Stop, Start, Start. The second Start must fail with BadInvalidState, while 
 Reference: [Method Service Set](https://reference.opcfoundation.org/Core/Part4/v105/docs/5.12).
 
 [Index](README.md) · [Using the samples](../USAGE.md) · [Architecture](../ARCHITECTURE.md)
+

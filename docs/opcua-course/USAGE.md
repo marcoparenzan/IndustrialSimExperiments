@@ -86,6 +86,6 @@ The exact missing-root diagnostic is:
 Course scripts reactor/water missing under '<resolved root>'. Set FORGE_OPS_ROOT to the external ops directory.
 ```
 
-An invalid explicit `FORGE_OPS_ROOT` fails rather than silently selecting another directory. `--legacy` remains a rollback flag until S10a removal approval; do not rely on it for the normal Course path. Certificate/NodeSet artifacts use `UACOURSE_ARTIFACTS_ROOT` or `%LOCALAPPDATA%\UaCourse`; all clients and the server must share that setting.
+An invalid explicit `FORGE_OPS_ROOT` fails rather than silently selecting another directory. `--legacy` is removed. Historical C# physics is recoverable from the local `forge-csharp-oracle` tag; the active course uses the scripted plant exclusively. Certificate/NodeSet artifacts use `UACOURSE_ARTIFACTS_ROOT` or `%LOCALAPPDATA%\UaCourse`; all clients and the server must share that setting.
 
 For Studio Run buttons, do not simultaneously start a separate `forge course server` process on 4841. Studio owns the server it starts; an occupied port is reported as a startup error, and Studio will not terminate an external process. Stop the external course server first, or use the standalone console clients against it.

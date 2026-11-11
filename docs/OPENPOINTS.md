@@ -1,52 +1,33 @@
-# Open points
+# Open points and unverified behavior
 
-Things that are decided but not obvious, known defects, and things that were **not verified**. The course's own list is in [opcua-course/OPEN-POINTS.md](opcua-course/OPEN-POINTS.md).
+See [roadmap](ROADMAP.md) for future work and [course open points](opcua-course/OPEN-POINTS.md) for the retained reference application.
 
-## Decisions to confirm
+## Active limitations
 
-| Topic | Current state | Question |
-|---|---|---|
-| Third-party infographics | Eight PNG files in `docs/images/vfd/` are git-ignored; `SOURCES.md` lists them. The repository is public. | Is local-only the right call, or should they be removed from the repository folder too? |
-| `LICENSE.txt` | Copyright year set to "2026" (it was "2025-2026"). | Done. |
-| `MatSharp.Interpreter` | Preview package `0.1.1-net11-preview.3` from the local feed; the scripted conveyor depends on it. | Publish a stable net11 package, or keep the local feed documented. |
-| The original `D:\Dev\2026\IoTHub\OpcUaExperiments` folder | Untouched; its content now lives in `src/OpcUaCourse` and `docs/opcua-course`. | Move it to `BuildArtifacts\trash` (not done: only you decide). |
-| `.ralfai/` folder in the repository root | Untracked; created by another tool, not by this work. | Add to `.gitignore` or delete. |
-| Remote command security | Commands are off by default and, when enabled, bind OPC UA and MQTT to loopback. OPC UA is SecurityMode None; MQTT is unauthenticated and has no topic ACL, so any local client can publish commands or spoof tag topics. | Local demonstrations only until authentication, authorization and secure transports are designed. |
+- MatSharp preview package `0.1.1-net11-preview.3` requires the configured local NuGet feed. A stable/distributed package has not been published by this work.
+- Scripts execute with process privileges. Files and network-client controls have loopback guards, not sandboxing, authentication or production access control. Any trusted local process can still misuse anonymous demo endpoints.
+- Simulator OPC UA is deliberately None; course OPC UA is independently SignAndEncrypt. MQTT is unauthenticated. Production networking requires a separate design.
+- Numeric protection/DC-link constants are simulation assumptions, not validated hardware calibration. Low-frequency motor start-up, reverse/stall prevention/fan failure and THD remain model work.
+- Script anomaly branches are tested; a general scenario/scheduling API and GUI are not implemented.
+- Reload resets state to t=0; no keep-state hot reload.
+- UaCourse.Web is retained for structured-recipe editing, live event feed and connection recovery. Studio's Course Run output is not all of those capabilities. DynamicClient remains an independent compatibility diagnostic.
 
-## Model behaviour
+## C# oracle archive
 
-| Topic | State | Next step |
-|---|---|---|
-| Motor integration | Speed is integrated semi-implicitly (needed so that regeneration is not triggered by numerical overshoot). This changed the transient numbers of every simulation compared with the previous explicit step. | Re-baseline any stored expectations. |
-| Start-up artifact | The rotor jumps to about 24 rpm in the first tick (field 3 rpm at the 0.1 Hz floor); the drive books a small regeneration (bus about 580 V at 0.5 s, decaying with a 0.1 s time constant). | Smoother start model. |
-| `BusDischargeTimeConstant` | 0.1 s: with 5 s even a gentle stop tripped OverVoltage. It is a tuning value, not a measured one. | Calibrate against a datasheet if needed. |
-| VFD control terminals | Implemented in both C# and the reusable VFD script and covered by expanded parity assertions. | Add a scripted machine configuration that exposes terminal control end to end. |
-| Reverse, stall prevention, fan failure, THD | Not implemented. | See the roadmap. |
-| Anomaly flags | Exist on every device but nothing sets them in the Conveyor. | Scenario API. |
-| `Machine.Running` / `Machine.ActiveTrip` tags | The default scripted conveyor exposes both; the temporary C# oracle does not. | Keep the scripted tags when the C# oracle is retired. |
+The local tag **`forge-csharp-oracle`** points to **`5b3b8c2bc62b1976653a9981de6c1312ef7fe4e0`**, the last models-containing commit before removal. It has not been pushed. Recover historical C# physics and old generator code from the tag and its ancestry, not from the active host.
 
-## Defects fixed on the way
+`ConveyorCs`, the course `--legacy` path, production C# parity rigs and C# golden generation are removed. Existing three CSV traces retain their original tolerances. The frozen **test-only** `src/IndustrialSim.Tests/Fixtures/LegacyPlantNodeManager.cs.txt` preserves the old course equations for its 3×800-tick, 1e-10 parity gate and nine mutation checks; production does not compile the fixture.
 
-- `OpcUaServerLib` listed every folder and variable twice in Browse (explicit `AddReference` plus `AddChild`). Fixed in `NodeExtension.AddFolder` and `OpcUaProtocolAdapter.CreateVariable`; checked by hand with the `client forgesim` lab (10 entries instead of 20). `NodeExtension.AddVar` and `AddArrayVar` keep the same pattern but are not used by the adapter; not changed.
+Current `ForgeScriptingTools` supports script-only `benchmark` and read-only `check-golden`, also exposed through `forge scripts`. It never generates or overwrites reference traces.
 
-## Build
+## Evidence boundaries
 
-The current solution build reports three warnings: `NU1510` (`Microsoft.Extensions.Logging.Abstractions` is redundant in `ForgeDataGatewayCore`) and `CS0618` twice (`ApplicationInstance.CheckApplicationInstanceCertificate` is obsolete in the two course executables).
+Headless browser commands, HTTP/content checks, unit/integration tests and screenshots have been used. A human walkthrough of the complete retained web UI, mobile live layouts and an interactive console dashboard is still a separate verification task. Benchmark results are machine-dependent and must be collected in fresh processes without concurrent build/tests.
 
-## Not verified
+S10c/CP6 is not declared complete by documentation updates: final command coverage, loopback proof with commands ON, benchmark, current screenshots, full build/tests/verify and process/repository hygiene still need the final report.
 
-- Interactive use of the course web app in a browser (clicking Start/Stop/Write/Load recipe) and the course's layout runner `check-layout.cjs` (needs the Playwright npm package; updated for three dashboards but never run). Pages were opened headlessly and inspected as screenshots; some captures failed intermittently.
-- The VFD dashboard with the default scripted conveyor at mobile widths and the final layout in the *live* state (inspected offline, same positions).
-- ForgeSim with `OpcUa` and `Mqtt` together while a client is connected; the Gateway UI; the console dashboard (needs an interactive terminal).
-- An independent review of the English translation of the course (the translator and the reviewer were the same agent); Mermaid diagrams were not rendered.
-- A first full run of the VFD dashboard showed 16 failed ForgeSim connections although ForgeSim seemed to be running; the next run connected immediately. Cause not proven.
+## Dependencies and repository policy
 
-## C# oracle archive (local tag)
-Local tag `forge-csharp-oracle` initially points to `142593917338a1201da998fa21f5c64d07620b0c` before moves. It will be advanced locally to the last models-containing tranche before removal; never pushed. Restore oracle physics from that tag, not from the production script host.
+Build logs retain package advisory warnings for the test-only AngleSharp/bUnit combination and the redundant Logging.Abstractions reference. A warning-free build is not claimed. Tailwind executable/output are untracked; a missing CLI must be supplied before using the UI. No npm/Playwright installation is required for the application.
 
-
-ConveyorCs selection/factory alias removed in tranche2: use Conveyor and local forge-csharp-oracle for historical C# physics. Frozen test-only LegacyPlantNodeManager.cs.txt preserves original course equations; production never compiles that fixture. Full solution tests use -m:1 to avoid concurrent integration/certificate/CPU-heavy oracle interference.
-
-
-Final local oracle tag: `forge-csharp-oracle` = `5b3b8c2bc62b1976653a9981de6c1312ef7fe4e0` (last models-containing commit before tranche3). Recover old golden generation from the tag's ancestry. Current tools benchmark/check only. No push.
-
+Third-party VFD infographics remain local/git-ignored with their provenance in `docs/images/vfd/SOURCES.md`; no decision to delete or republish them was made. The original external `D:\Dev\2026\IoTHub\OpcUaExperiments` folder and `LICENSE.txt` are untouched. `.ralfai/` and `PROMPTS.md` are not included in implementation commits.

@@ -91,7 +91,7 @@ Order of precedence for the speed reference on most drives: multi-step digital s
 
 ## 8. What the simulator models
 
-Source: `src/VfdSimLib` (C#) and the matching section of `src/ConveyorSimLib/Scripts/conveyor_machine.py` (Python). Both implementations must always match; see [EXTENDING.md](../../EXTENDING.md).
+Active source: `ops/components/vfd/vfd.m`, composed by `ops/machines/conveyor/machine.m`. Historical C# physics is archived in local tag `forge-csharp-oracle`; no Python model is shipped. Script assertions and immutable golden traces guard behavior; see [EXTENDING.md](../../EXTENDING.md).
 
 | Concept | Status | Where | Planned |
 |---|---|---|---|

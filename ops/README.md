@@ -1,49 +1,47 @@
-# Forge operation scripts
+# Forge operational scripts
 
-Each machine lives under `ops/machines/<name>` and reusable physical components live under `ops/components/<name>`. MatSharp function names are prefixed with the component or machine name because all loaded files share one engine-wide function namespace.
+`ops/components/<name>` holds reusable supply, VFD, motor and package models. `ops/machines/<name>/machine.m` composes them; `hmi/*.json` and `hmi/*.svg` describe local screens. The active physical equations and defaults live in these scripts, not in a second C# engine.
 
-## Component contract
+## Authoring contracts
 
-A component factory returns one scalar struct containing:
+A component factory returns named `settings`, `state`, `inputs`, `outputs`, `phases`, `tags` and `commands`. Prefix function names because loaded files share one interpreter namespace. Use named state/settings fields rather than positional numeric vectors. Model phase handlers should depend only on their supplied state/inputs; that convention is not enforced by a sandbox.
 
-- `settings`: named model parameters with the same defaults as the corresponding C# settings class;
-- `state`: named mutable physical state;
-- `inputs` and `outputs`: named wiring points;
-- `phases`: an ordered cell of `{ name, handler }` descriptors;
-- `tags`: descriptors containing `path`, `dataType`, `unit`, `min`, `max`, `access`, `source`, and `description`;
-- `commands`: descriptors containing `name`, `description`, typed/ranged `inputs`, typed `outputs`, and `handler`.
+A machine factory also returns `step` and optionally `writeTag`. Tags declare path, datatype, unit, min/max, access, source and description. Sources are dotted paths rooted at state; cell indices are MATLAB one-based, for example `state.segments{1}.vfd.outputs.outputFrequencyHz`. Commands declare typed/ranged inputs, outputs and a handler. `ScriptedMachine` validates and queues changes; only its simulation-thread Step commits them.
 
-Phase handlers are pure with respect to files, the environment, clocks, and random input. They receive the component value and return its next value. Model constants belong in `settings`; state is never stored in positional numeric vectors.
+Conveyor steps in dependency order: package spawning → supply → VFD control/V/f → package load and semi-implicit motor → VFD current/power feedback and DC-link protection → package motion. The first machine trip is latched. Reactor/Water retain the course's 500 ms clock; the course coordinator serializes shared-latch and recipe transactions.
 
-## Machine contract
+## Reload and safety
 
-The machine factory returns the same descriptive fields plus `step` and, when it has writable tags, `writeTag`. The machine owns component instances and the shared simulation state. The conveyor calls these phases in physical dependency order:
+Files permits existing UTF-8 `.m`, `.json`, `.svg`, `.md` files, up to 1 MiB. It rejects traversal and links, parses syntax without executing for validation, saves atomically and reloads from t=0. A syntactically valid script can still fault at runtime.
 
-1. spawn packages;
-2. step the supply;
-3. run VFD control and V/f output;
-4. calculate package load and step the motor with the semi-implicit update;
-5. feed motor current and shaft power back into VFD protection/DC-link regeneration;
-6. move packages.
+**Scripts run with the process's privileges; there is no interpreter sandbox.** Keep Studio on loopback. The remote-editing override is only for explicitly trusted environments. Authentication, restricted I/O and resource isolation are future work, not protections already provided.
 
-`state.sim` owns `time`, `running`, and `activeTrip`. The first trip is latched for the whole machine. All tag writes and commands are validated in C# and queued by `ScriptedMachine`; their handlers execute only at the beginning of a simulation tick.
+## Immutable verification assets
 
-Tag sources are dotted paths rooted at `state`. A machine prefixes component paths explicitly, for example `Segments.Segment0.Vfd.OutputFrequency`. Cell indices in a source use MATLAB's one-based form, such as `state.segments{1}.vfd.outputs.outputFrequencyHz`.
-
-The scripts execute with the privileges of the hosting process. The sandbox and remote-editing policy are tracked separately in the Forge roadmap.
-
-## Verification assets
-
-`ops/tests/golden` contains small traces recorded from the C# conveyor oracle. The golden tests load only the scripted machine, so the traces continue to guard the physics after the C# device libraries are retired. `ForgeScriptingTools` can regenerate traces, print per-tag parity differences, and benchmark the final readable scripts; regeneration is an explicit maintenance action, not part of a normal test run.
-
-## Machine-dependent performance gate
-
-Build the tool in Release and run the benchmark in three fresh processes at the default runtime settings (5 segments, 0.01 s step, 1500 ticks):
+Keep `ops/tests/golden/default.csv`, `braked-stop.csv` and `unbraked-stop.csv`. They were recorded from the archived C# conveyor oracle. Checks load the scripts only, with original absolute 1e-12 / relative 1e-6 tolerances. Current tooling never regenerates or overwrites fixtures.
 
 ```powershell
-dotnet build src/ForgeScriptingTools/ForgeScriptingTools.csproj -c Release --no-restore
-$tool = 'D:\Dev\BuildArtifacts\IndustrialSimExperiments\build\bin\ForgeScriptingTools\release\ForgeScriptingTools.dll'
-1..3 | ForEach-Object { dotnet $tool benchmark (Resolve-Path ops) 5 }
+dotnet run --project src/ForgeApp -- scripts check-golden ops
 ```
 
-The gate is mean <= 2 ms/tick and p95 <= 4 ms/tick in every run. Record mean, p95, maximum, load time, allocated bytes per tick and collection counts. This is deliberately documented rather than a CI test because the result is machine dependent; rerun it when the runtime host is introduced and when multiple machines share one process.
+The historical C# code and old golden-generation command are recoverable from local tag `forge-csharp-oracle`; its exact SHA is recorded in [OPENPOINTS](../docs/OPENPOINTS.md). `ConveyorCs`, `--legacy`, and active C#-oracle generation/parity commands are removed. Expanded script assertions cover terminals, all multi-step selections, analog calibration, relays/AFM, four anomalies and ResetFault; converted tests preserve thermal, braking and regeneration behavior.
+
+## Performance guard
+
+Build Release first, then run fresh processes without concurrent build/test load:
+
+```powershell
+dotnet build src/ForgeIndustrial.slnx -c Release
+dotnet run --no-build -c Release --project src/ForgeApp -- scripts benchmark ops 1
+dotnet run --no-build -c Release --project src/ForgeApp -- scripts benchmark ops 5
+```
+
+The script-only tool measures 1500 ticks at dt 0.01. The machine-dependent gate is mean ≤ 2 ms/tick and p95 ≤ 4 ms/tick; also record maximum, load time, allocations and collections. Run three fresh 5-segment processes when validating a performance change. The independent `ForgeScriptingTools` command remains available as `benchmark` or `check-golden`, not generation.
+
+## Operational files
+
+- `gateway/example-config.json`: migration-safe example; real gateway state defaults to `%LOCALAPPDATA%\Forge\gateway-config.json`.
+- `tools/tailwindcss.exe`: untracked standalone CSS tool. Builds generate ignored `src/ForgeScreensLib/wwwroot/forge.css` before asset discovery.
+- `check-links.ps1`: local Markdown file-link check; external URLs and fragment anchors are not checked.
+
+See [USAGE](../USAGE.md) for executable commands, deployment root resolution, ports and configuration overrides. Other interpreter languages and keep-state reload are roadmap items, not active capabilities.

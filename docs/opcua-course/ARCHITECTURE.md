@@ -20,7 +20,7 @@ The simulation lives in the server, not in the browser. A label does not generat
 | Module | Responsibility |
 |---|---|
 | `UaCourse/Configuration.cs` | UA configuration, certificates, endpoint, local trust, artifacts root |
-| `UaCourse/PlantServer.cs` | Server, NodeManager, address space, simulation, methods, events |
+| `UaCourse/PlantNodeManager.cs`, `PlantNodeManager.Binding.cs` | Readable SDK address space, method/event binding to the script coordinator |
 | `UaCourse/Lessons.cs` | Teaching client and assertions of the UA services |
 | `UaCourse/Labs/*.cs` | Separate implementations of the labs and executable solutions |
 | `UaCourse/Models/RecipeData.cs` | Encodeable contract and validation of the custom recipe |

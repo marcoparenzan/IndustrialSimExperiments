@@ -36,12 +36,12 @@ The course server deliberately uses 4841 so that it can run next to ForgeSimApp.
 ### The simulator
 
 ```powershell
-dotnet run --project src/ForgeSimApp                                        # all protocols, live console dashboard
-dotnet run --project src/ForgeSimApp -- --protocols OpcUa --protocols Mqtt  # no console dashboard
-dotnet run --project src/ForgeSimApp -- --machine Conveyor --duration 10    # default scripted conveyor, 10 s
-dotnet run --project src/ForgeSimApp -- --machine ConveyorCs --duration 10  # temporary C# oracle
-dotnet run --project src/ForgeSimApp -- --protocols OpcUa --protocols Mqtt --Commands:Enabled=true
-dotnet run --project src/ForgeSimApp -- --help
+dotnet run --project src/ForgeApp -- sim                                        # all protocols, live console dashboard
+dotnet run --project src/ForgeApp -- sim --protocols OpcUa --protocols Mqtt  # no console dashboard
+dotnet run --project src/ForgeApp -- sim --machine Conveyor --duration 10    # default scripted conveyor, 10 s
+dotnet run --project src/ForgeApp -- sim --machine ConveyorCs --duration 10  # temporary C# oracle
+dotnet run --project src/ForgeApp -- sim --protocols OpcUa --protocols Mqtt --Commands:Enabled=true
+dotnet run --project src/ForgeApp -- sim --help
 ```
 
 Machine and protocol options, configuration and the exposed tags are in the [README](../README.md) and in [CONVEYOR.md](../CONVEYOR.md).
@@ -74,7 +74,7 @@ Certificates (including private keys), the exported NodeSet2 and the ASP.NET key
 
 ### A VFD, live, in the browser
 
-1. `dotnet run --project src/ForgeSimApp -- --protocols OpcUa`
+1. `dotnet run --project src/ForgeApp -- sim --protocols OpcUa`
 2. `dotnet run --project src/OpcUaCourse/UaCourse -- server`
 3. `dotnet run --project src/OpcUaCourse/UaCourse.Web --no-launch-profile --urls http://localhost:5080`
 4. Open http://localhost:5080/dashboards/vfd
@@ -104,4 +104,5 @@ To read the same tags from a console client instead: `dotnet run --project src/O
 | Gateway UI unstyled | The Tailwind executable is missing (see FORGE-DATA-GATEWAY.md) |
 
 Gateway migration and old-to-new commands: [unified usage](../USAGE.md). Default state: `%LOCALAPPDATA%\Forge\gateway-config.json`; copy old config as documented before first use.
+
 
