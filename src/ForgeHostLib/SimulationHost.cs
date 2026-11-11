@@ -82,7 +82,9 @@ public sealed class SimulationHost : ICommandDispatcher, IAsyncDisposable
             Volatile.Write(ref snapshot, TagSnapshot.Capture(machine));
             lock (pendingGate) state = SimulationHostState.Running;
             runCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            loop = RunAsync(runCancellation.Token);
+            var token = runCancellation.Token;
+            loop = Task.Factory.StartNew(() => Run(token), CancellationToken.None,
+                TaskCreationOptions.LongRunning, TaskScheduler.Default);
             OnChanged();
         }
         finally { lifecycle.Release(); }
@@ -142,13 +144,15 @@ public sealed class SimulationHost : ICommandDispatcher, IAsyncDisposable
         }
     }
 
-    private async Task RunAsync(CancellationToken cancellationToken)
+    private void Run(CancellationToken cancellationToken)
     {
         double periodMs = Math.Max(1, stepSeconds / speedFactor * 1000);
         using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(periodMs));
         try
         {
-            while (await timer.WaitForNextTickAsync(cancellationToken))
+            // Synchronous waits preserve dedicated-thread affinity across timer and adapter I/O.
+            Thread.CurrentThread.Name ??= "Forge simulation";
+            while (timer.WaitForNextTickAsync(cancellationToken).AsTask().GetAwaiter().GetResult())
             {
                 while (Dequeue() is { } operation)
                 {
@@ -169,7 +173,7 @@ public sealed class SimulationHost : ICommandDispatcher, IAsyncDisposable
                 if (machine is ScriptedMachine { Status: ScriptedMachineStatus.Faulted } scripted)
                     throw new InvalidOperationException(scripted.Error ?? "The scripted machine faulted.");
                 Volatile.Write(ref snapshot, TagSnapshot.Capture(machine));
-                foreach (IProtocolAdapter adapter in adapters) await adapter.PublishAsync(cancellationToken);
+                foreach (IProtocolAdapter adapter in adapters) adapter.PublishAsync(cancellationToken).GetAwaiter().GetResult();
                 OnChanged();
             }
         }
@@ -183,7 +187,7 @@ public sealed class SimulationHost : ICommandDispatcher, IAsyncDisposable
         finally
         {
             foreach (IProtocolAdapter adapter in adapters.Reverse())
-                await adapter.StopAsync(CancellationToken.None);
+                adapter.StopAsync(CancellationToken.None).GetAwaiter().GetResult();
             PendingOperation[] abandoned;
             lock (pendingGate)
             {

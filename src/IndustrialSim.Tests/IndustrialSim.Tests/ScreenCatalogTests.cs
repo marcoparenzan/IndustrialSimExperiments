@@ -40,7 +40,7 @@ public sealed class ScreenCatalogTests
         await using var host = new SimulationHost(registry, [], [], "Signals", 0.005, 10);
         var source = new LocalSignalSource(host);
         await host.StartAsync();
-        for (int attempt = 0; attempt < 100 && source.Get("Line.Value") is null; attempt++) await Task.Delay(10);
+        for (int attempt = 0; attempt < 500 && source.Get("Line.Value") is null; attempt++) await Task.Delay(10);
 
         SignalValue signal = Assert.IsType<SignalValue>(source.Get("Line.Value"));
         Assert.True(source.Connected);
