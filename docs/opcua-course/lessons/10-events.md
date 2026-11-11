@@ -1,5 +1,17 @@
 # EventType, EventNotifier and filters
 
+> **Sim course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/SimApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantNodeManager.cs` contains the readable SDK address-space construction; physical stepping belongs to the scripts. The production `PlantServer`/`--legacy` path is removed; historical C# physics is archived in local tag `sim-csharp-oracle`. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `sim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
+## Runnable baseline
+
+With the Sim course server running:
+
+```powershell
+dotnet run --project src/SimApp -- course client events
+```
+
+Expect selected event fields from the subscription. `PlantNodeManager.Binding` emits course events from committed changes and periodic snapshots; these are BaseEventType events, not implemented AlarmConditionType instances.
+
 ## Concepts
 
 Events are not changes of a Variable. An EventType defines fields and a hierarchy; a node with an EventNotifier enables subscription. EventFilter.SelectClauses chooses the fields returned; a WhereClause can restrict the events. EventId identifies the occurrence and SourceNode the source.
@@ -77,3 +89,4 @@ During recovery you receive again an event that was already recorded. Can you de
 References: [Event model, Part 5](https://reference.opcfoundation.org/Core/Part5/), [MonitoredItem Services](https://reference.opcfoundation.org/Core/Part4/v105/docs/5.13).
 
 [Index](README.md) · [Using the samples](../USAGE.md) · [Architecture](../ARCHITECTURE.md)
+

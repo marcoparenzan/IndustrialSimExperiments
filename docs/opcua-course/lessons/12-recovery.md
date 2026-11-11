@@ -1,5 +1,15 @@
 # Reconnection and data continuity
 
+> **Sim course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/SimApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantNodeManager.cs` contains the readable SDK address-space construction; physical stepping belongs to the scripts. The production `PlantServer`/`--legacy` path is removed; historical C# physics is archived in local tag `sim-csharp-oracle`. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `sim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
+## Runnable baseline
+
+```powershell
+dotnet run --project src/SimApp -- course client subscribe
+```
+
+With the course server running, establish a good subscription. Stop the server with Ctrl+C, then repeat its start command from the chapter banner. Re-run the baseline to prove a fresh session works. To observe automatic UI reconnection, use the optional retained legacy-web app from lesson 11; the console lab itself is short-lived and does not reconnect.
+
 ## Concepts
 
 TCP, SecureChannel, Session and Subscription have different times and recoveries. Recreating a session is simple but loses the previous context. Reactivating a session or transferring subscriptions can keep more continuity if server and identity allow it. Republish can recover messages still in the buffer, not create samples that were never kept.
@@ -90,3 +100,4 @@ Do not automatically queue Start when offline. A command may already have had an
 References: [Session Services](https://reference.opcfoundation.org/Core/Part4/v105/docs/5.7), [Subscription Services](https://reference.opcfoundation.org/Core/Part4/v105/docs/5.14).
 
 [Index](README.md) · [Using the samples](../USAGE.md) · [Architecture](../ARCHITECTURE.md)
+

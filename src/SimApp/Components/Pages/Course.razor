@@ -1,0 +1,39 @@
+@page "/course"
+@page "/course/{Number:int}"
+@implements IDisposable
+@using SimApp.Services
+@using SimGatewayLib.Services
+@inject CourseCatalog Catalog
+@inject ICourseExecution Execution
+@inject GatewayAccess Access
+<PageTitle>Course · Sim</PageTitle>
+<div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div><p class="text-sm font-semibold uppercase tracking-widest text-sky-400">Learn OPC UA with Sim</p><h1 class="mt-2 text-3xl font-bold">Course · 21 lessons</h1><p class="mt-2 text-slate-300">Read the model, run a lab, then inspect the machine and its signals.</p></div>
+    <div class="rounded border border-slate-700 bg-slate-900 p-4"><p>Course server: @(Execution.ServerRunning ? "Running · SignAndEncrypt · 4841" : "Stopped · starts when a course lab runs")</p><div class="mt-3 flex gap-3"><button disabled="@(busy || !Access.Allowed)" @onclick="StartServer">Start course server</button><button disabled="@(busy || !Access.Allowed || !Execution.ServerRunning)" @onclick="StopServer">Stop course server</button></div><p role="status" class="mt-2 text-sm text-slate-300">@status</p></div>
+</div>
+@if(!Access.Allowed){<p role="alert" class="mb-4 rounded border border-amber-600 bg-amber-950 p-4 text-amber-200">Course Run buttons and server controls are disabled for non-loopback requests. Labs can open network connections with this process's privileges.</p>}
+@if(Number is null)
+{
+    <p class="mb-5 text-slate-300">Start with lesson 01. Labs use a separate secure course server; the local Conveyor demo uses OPC UA on 4840. Typed VFD is a future S9d exercise, not an implemented feature.</p>
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        @foreach(var lesson in Catalog.Lessons){<a class="rounded-xl border border-slate-700 bg-slate-900 p-5 hover:border-sky-400" href="/course/@lesson.Number"><span class="text-sm font-bold text-sky-400">LESSON @lesson.Number.ToString("D2")</span><h2 class="mt-2 text-xl font-semibold">@lesson.Title</h2><p class="mt-3 text-sm text-slate-400">@(string.Join(" · ",lesson.Labs.Select(l=>"sim course client "+l)))</p></a>}
+    </div>
+}
+else if(selected is null){<p role="alert">Lesson not found.</p><a href="/course">Back to the course</a>}
+else
+{
+    <div class="mb-5 flex flex-wrap gap-4 text-sky-400"><a href="/course">← All lessons</a><a href="/hmi/@(Number>=19 ? "vfd" : "reactor")">HMI</a><a href="/">Machines</a><a href="/files">Files</a><a href="/query">Query</a><a href="/gateway">Gateway</a></div>
+    <section class="mb-6 rounded-xl border border-sky-800 bg-slate-900 p-5"><h2 class="text-lg font-bold">Run this lesson</h2><p class="my-2 text-sm text-slate-300">Only the listed lab names are accepted. Output is captured; execution times out after 30 seconds.</p><div class="flex flex-wrap gap-3">@foreach(var lab in selected.Labs){<button disabled="@(busy || !Access.Allowed)" @onclick="()=>Run(lab)">Run @lab</button>}</div><p role="status" class="mt-3 text-sm">@status</p></section>
+    @if(!string.IsNullOrEmpty(output)){<section class="mb-6 rounded border border-slate-700 bg-slate-900 p-4"><h2>Lab output</h2><pre class="mt-3 max-h-96 overflow-auto whitespace-pre-wrap font-mono text-sm text-emerald-300">@output</pre></section>}
+    <article class="min-w-0 max-w-5xl space-y-4 text-slate-200 [&_h1]:mb-6 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:font-semibold [&_h3]:mt-5 [&_h3]:text-xl [&_p]:leading-7 [&_a]:text-sky-400 [&_pre]:overflow-auto [&_pre]:rounded-lg [&_pre]:bg-slate-900 [&_pre]:p-4 [&_code]:font-mono [&_code]:text-sm [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_table]:block [&_table]:overflow-auto [&_td]:border [&_td]:border-slate-700 [&_td]:p-3 [&_th]:border [&_th]:border-slate-700 [&_th]:p-3">@((MarkupString)html)</article>
+}
+@code {
+    [Parameter] public int? Number {get;set;}
+    CourseLesson? selected; string html="",output="",status=""; bool busy; readonly CancellationTokenSource cancellation=new();
+    protected override void OnParametersSet(){selected=Catalog.Lessons.FirstOrDefault(l=>l.Number==Number);html=selected is null?"":Catalog.Render(selected);output="";status="";}
+    async Task Run(string lab){busy=true;status="Running "+lab;try{output=await Execution.RunAsync(lab,cancellation.Token);status="Completed successfully";}catch(Exception ex){output=ex.Message;status="Lab failed";}finally{busy=false;}}
+    async Task StartServer(){busy=true;try{await Execution.StartServerAsync();status="Course server started";}catch(Exception ex){status=ex.Message;}finally{busy=false;}}
+    async Task StopServer(){busy=true;try{await Execution.StopServerAsync();status="Course server stopped";}finally{busy=false;}}
+    public void Dispose(){cancellation.Cancel();cancellation.Dispose();}
+}
+

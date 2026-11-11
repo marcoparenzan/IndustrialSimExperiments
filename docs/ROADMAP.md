@@ -1,29 +1,36 @@
-# Roadmap
+# Sim roadmap
 
-What exists today is described in the [README](../README.md), [docs/vfd/VFD.md](vfd/VFD.md) and [docs/opcua-course](opcua-course/README.md). The course has its own [roadmap](opcua-course/ROADMAP.md). Items below are ideas in rough order of value, not commitments; open questions and known defects are in [OPENPOINTS.md](OPENPOINTS.md).
+Current behavior is in [README](../README.md), [usage](../USAGE.md), [architecture](../ARCHITECTURE.md) and the [21-lesson course](opcua-course/README.md). Known limitations are in [OPENPOINTS](OPENPOINTS.md).
 
-## VFD and motor model
+## Completed
 
-1. Cooling-fan failure (heatsink time constant) so that the over-temperature trip becomes reachable, and a simple THD indicator tag. Bearing currents stay a documentation topic.
-2. Reverse rotation: the motor model has no negative drive frequency yet.
-3. Deceleration stall prevention (the drive extends the ramp instead of tripping on bus overvoltage).
-4. Start-up transient: at the 0.1 Hz floor with boost voltage the rotor jumps to about 24 rpm in the first tick; a smoother start would remove the small excess bus energy it leaves.
-5. Vector control and direct torque control are documented only; a model would need a flux/torque motor model.
+- Scripted Conveyor, Reactor and Water, local HMIs and safe-by-default command dispatch.
+- Shared OPC UA provider library; independent simulator None and course SignAndEncrypt server configurations. Single-server combined hosting was deliberately dropped.
+- In-process gateway, configuration/browse/live-tag pages, external state and guarded Course Run controls.
+- C# device implementations and legacy course physics removed after script assertions, golden traces and compatibility gates. The final models-containing commit remains in local `sim-csharp-oracle`; generation from that oracle is archived.
+- Script-only benchmark/check-golden tooling and frozen test-only course oracle. No production rollback engine or `ConveyorCs` alias.
 
-## Supply side
+## Next design work — not implemented
 
-6. Supply-side protection with thresholds and delays (27/59, 50/51, 50N/51N, 49), and a transformer model with impedance and voltage drop under load. Differential 87T and Buchholz relay need that model first. See [SUPPLY-PROTECTION.md](vfd/SUPPLY-PROTECTION.md).
-7. Anomalies are never switched on by the Conveyor today (`SimState` is built with a no-op toggle). A scenario/schedule API would make the existing anomaly flags useful.
+1. **Interpreter sandbox:** restricted file/network access, cancellation/resource budgets and isolation. Current scripts execute with process privileges; loopback guards are not a sandbox or authentication.
+2. **Other languages:** adapters for Python or C# script only after the same descriptor, determinism, validation and resource-policy contracts are tested. `.m`/MatSharp is the active engine; no Python runtime or `.csx` execution is shipped.
+3. **Typed VFD / S9d:** a stable descriptor-driven ObjectType and NodeSet2 metadata. Lesson 19 is a design exercise, not an existing VfdType. Requires a separate planner decision.
+4. Scenario/schedule API exposing existing anomaly branches end to end. The script flags and tests exist; a generic scenario editor/API does not.
+5. Authentication, authorization, secure telemetry and network deployment. Current anonymous simulator commands are local-demo-only and OFF by default.
+6. Preservation of live state across reload. Current reload resets the selected machine to t=0.
 
-## Protocols and integration
+## Model refinements
 
-8. A mapping provider for the OPC UA adapter, so a machine can say "these tags form a `VfdType` instance" (units, ranges, a fault-reset method) instead of exposing flat folders. Lesson 19 has the design exercise.
-9. Writable tags and commands in ForgeSim (and then commands on the VFD dashboard), with the authorization questions of lesson 13.
-10. Modbus and S7 adapters, as already described in EXTENDING.md.
-11. Python port of the VFD control-terminal logic, if a machine ever uses it.
+- Smooth the low-frequency start-up motor transient; calibrate DC-link discharge and protection constants against measured data.
+- Reverse rotation, deceleration stall prevention, fan-failure/thermal scenarios and THD indicators.
+- Supply protection/transformer impedance and differential/Buchholz modeling; not implied by current supply anomaly flags.
+- Vector/direct-torque control require an appropriate flux/torque model; Modbus/S7 remain extension ideas.
 
-## Quality
+## Retained course hosts and UI gaps
 
-12. An automated test for the OPC UA adapter (start it, browse, read, check there are no duplicate references).
-13. Browser tests in the repository (the course has `check-layout.cjs`, which needs the Playwright npm package that is not installed here).
-14. Replace the full Bootstrap distribution of the course web app (about 8 MB with source maps) with the files it really uses.
+`UaCourse.Web` remains because Studio does not yet replace its full structured-recipe editing, persistent live event panel and automatic OPC UA reconnect/subscription recovery. Captured Run output is not feature parity with that UI. Retire it only after explicit coverage/review. `UaCourse.DynamicClient` remains an independent datatype-decoding compatibility diagnostic without the server assembly.
+
+## Verification and release
+
+S10b updates the documentation; S10c still must run the complete final gate, benchmark, documented command corpus, endpoint/loopback proof, UI evidence and repository/process hygiene before CP6. No package publication or global installation is implied. Warnings and machine-dependent benchmark results must remain visible in the report.
+

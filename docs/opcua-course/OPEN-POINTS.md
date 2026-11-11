@@ -14,8 +14,9 @@
 | UI refresh | Snapshot rendered every 500 ms | Aggregated updates driven by notifications |
 | Performance | One shared subscription, finite queues | Measurements of overflow, latency and operating limits |
 | Packaging | The web app references the console project | Independent protocol library |
-| SDK | API version pinned at 1.5.376.244 (aligned with ForgeSimApp; it was 1.5.374.158 before the move into ForgeIndustrial) | Evaluate updates, API changes and a dependency audit |
+| SDK | API version pinned at 1.5.376.244 (aligned with SimApp; it was 1.5.374.158 before the move into IndustrialSim) | Evaluate updates, API changes and a dependency audit |
 | Advanced lessons | Design documentation | Implement A&C, HistoryRead, PubSub, GDS in dedicated modules |
 | UI validation | Build and HTTP smoke test | Automated browser and multiple-circuit scenarios |
 
 The fill levels and the icons of the backgrounds remain static; the labels are dynamic. Rendering fills, pump state and valves is an extension of the SVG renderer.
+

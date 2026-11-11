@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../IndustrialSimLib/IndustrialSimLib.csproj" />
+    <ProjectReference Include="../SimScriptingLib/SimScriptingLib.csproj" />
+    <ProjectReference Include="../SimHostLib/SimHostLib.csproj" />
+    <ProjectReference Include="../OpcUaServerLib/OpcUaServerLib.csproj" />
+    <ProjectReference Include="../MqttServerLib/MqttServerLib.csproj" />
+    <ProjectReference Include="../ConsoleDashboardLib/ConsoleDashboardLib.csproj" />
+    <PackageReference Include="Spectre.Console.Cli" Version="0.55.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../../ops/**/*.m" Link="ops/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="simulation.defaults.json" LogicalName="SimulationLib.simulation.defaults.json" />
+    <Compile Remove="Tests/**/*.cs" />
+  </ItemGroup>
+</Project>
+

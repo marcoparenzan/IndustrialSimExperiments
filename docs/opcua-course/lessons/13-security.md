@@ -1,5 +1,15 @@
 # Certificates, identity, authorization and audit
 
+> **Sim course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/SimApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantNodeManager.cs` contains the readable SDK address-space construction; physical stepping belongs to the scripts. The production `PlantServer`/`--legacy` path is removed; historical C# physics is archived in local tag `sim-csharp-oracle`. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `sim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
+## Runnable baseline
+
+```powershell
+dotnet run --project src/SimApp -- course client read
+```
+
+Inspect the secured session against the course server. This tests channel security, not user roles. The generic Conveyor simulation in lesson 19 deliberately uses None on loopback with commands OFF by default; it is not the course endpoint and not a production authorization example.
+
 ## Concepts
 
 The application certificate identifies the peer; UserIdentity identifies the user. SecurityPolicy and MessageSecurityMode protect the channel. AccessLevel is a capability of the node, UserAccessLevel depends on the user. A role can authorize Read but forbid Write and Call. Audit and diagnostic logs have different purposes.
@@ -80,3 +90,4 @@ Try the certificate renewal in a lab environment: the fingerprint changes, so th
 References: [Security Model, Part 2](https://reference.opcfoundation.org/Core/Part2/), [Services, Part 4](https://reference.opcfoundation.org/Core/Part4/).
 
 [Index](README.md) · [Using the samples](../USAGE.md) · [Architecture](../ARCHITECTURE.md)
+

@@ -27,3 +27,4 @@ Documentation in this repository explains the concepts in its own words and draw
 - `03`: "PWM VFD" is listed as a fourth type. PWM is a modulation technique that almost every modern VSI uses.
   It is not a separate drive topology.
 - `07`: two panels are both labelled "F" and both titled "Voltage protection".
+

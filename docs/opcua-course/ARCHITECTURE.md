@@ -20,7 +20,7 @@ The simulation lives in the server, not in the browser. A label does not generat
 | Module | Responsibility |
 |---|---|
 | `UaCourse/Configuration.cs` | UA configuration, certificates, endpoint, local trust, artifacts root |
-| `UaCourse/PlantServer.cs` | Server, NodeManager, address space, simulation, methods, events |
+| `UaCourse/PlantNodeManager.cs`, `PlantNodeManager.Binding.cs` | Readable SDK address space, method/event binding to the script coordinator |
 | `UaCourse/Lessons.cs` | Teaching client and assertions of the UA services |
 | `UaCourse/Labs/*.cs` | Separate implementations of the labs and executable solutions |
 | `UaCourse/Models/RecipeData.cs` | Encodeable contract and validation of the custom recipe |
@@ -28,7 +28,7 @@ The simulation lives in the server, not in the browser. A label does not generat
 | `UaCourse.DynamicClient` | Independent dynamic decoder, with no reference to the server DLL |
 | `UaCourse.Web/Modules/ScreenCatalog.cs` | Declarative catalog of screens and bindings |
 | `UaCourse.Web/Services/UaConnection.cs` | Shared session, monitored items, events, retry and commands (course screens only) |
-| `UaCourse.Web/Services/ForgeSimConnection.cs` | Second, read-only session to `ForgeSimApp` (SecurityMode None); namespace found by URI prefix, labels resolved by browse path, same retry policy |
+| `UaCourse.Web/Services/SimConnection.cs` | Second, read-only session to `SimApp` (SecurityMode None); namespace found by URI prefix, labels resolved by browse path, same retry policy |
 | `UaCourse.Web/Services/ISignalSource.cs` | `ISignalSource` (what a synoptic reads) and `SignalSources`, which picks the connection for a screen from `ScreenDefinition.Source` |
 | `UaCourse.Web/Components/Synoptic.razor` | Background and percentage labels, quality and timestamp |
 | `UaCourse.Web/Components/Pages/Home.razor` | Neutral index and dashboard links generated from the catalog |
@@ -39,7 +39,7 @@ The projects live under `src/OpcUaCourse/`. The web app references the console p
 
 ## Navigation and template
 
-A `ScreenDefinition` has a `Source`: `course` (default) reads the course server through `UaConnection` and has commands and events; `forgesim` reads `ForgeSimApp` through `ForgeSimConnection`, is read-only and shows a note instead of the command panel. The two connections are independent: if one server is down, the other screens keep working.
+A `ScreenDefinition` has a `Source`: `course` (default) reads the course server through `UaConnection` and has commands and events; `sim` reads `SimApp` through `SimConnection`, is read-only and shows a note instead of the command panel. The two connections are independent: if one server is down, the other screens keep working.
 
 The home page (`/` and `/dashboards`) uses static rendering; `/dashboards/{ScreenId}` uses Interactive Server and resolves the screen in the catalog. The routes also work with direct access and reload. An unknown ID produces an explicit view without a synoptic. `course.css` defines the local template with no external UI dependencies. Adding a screen to the catalog updates the home page and the menu without changing the pages. The UA session remains a shared service of the application, active even when the browser shows the home page.
 
@@ -85,3 +85,4 @@ The UA channel uses Basic256Sha256/SignAndEncrypt. Local certificates are genera
 The user identity is Anonymous; channel encryption and user authorization are separate topics. The web app implements no authentication and all browsers share the UA identity. Use it on localhost for this lab. HTTPS, users, roles and per-circuit authorization are future development, not implicit features.
 
 The lab's ASP.NET DataProtection keys are saved in `<artifacts root>/aspnet-keys`, isolating the project from the Windows profile store. The local store does not configure encryption of the keys at rest: for operational hosting explicit protection is needed, and a shared store for multiple instances. Logging goes to the console, with no dependency on the Windows Event Log. The artifacts root is `UACOURSE_ARTIFACTS_ROOT` or, by default, `%LOCALAPPDATA%\UaCourse`, so that console and web share the same PKI regardless of the working directory and nothing, private keys included, is ever written inside the repository.
+

@@ -1,0 +1,120 @@
+@page "/query"
+@rendermode InteractiveServer
+@implements IDisposable
+@using SimApp.Services
+@using SimDataGatewayCore.Sampling
+@inject QueryService Queries
+
+<PageTitle>Query · Sim</PageTitle>
+<h1 class="mb-4 text-3xl font-bold">Query</h1>
+<p class="mb-4 text-slate-300">Read-only OPC UA client · @Queries.Endpoint</p>
+@if (!Queries.IsAvailable)
+{
+    <p role="status" class="rounded border border-amber-600 bg-amber-950 p-4 text-amber-100">@QueryService.OffMessage</p>
+}
+else
+{
+    <div class="mb-4 flex flex-wrap gap-3">
+        <button class="rounded bg-sky-700 px-4 py-2 disabled:opacity-50" disabled="@busy" @onclick="Root">Browse Objects / refresh</button>
+        <button class="rounded bg-slate-700 px-4 py-2 disabled:opacity-50" disabled="@(busy || trail.Count == 0)" @onclick="Back">Back</button>
+    </div>
+    <p class="mb-3 text-slate-300">@location</p>
+    <ul class="divide-y divide-slate-700 rounded border border-slate-700">
+        @foreach (var node in nodes)
+        {
+            <li class="flex flex-wrap items-center justify-between gap-3 p-3" @key="node.NodeId">
+                <div><strong>@node.DisplayName</strong><code class="block text-sm text-slate-400">@node.NodeId</code></div>
+                @if (node.HasChildren)
+                {
+                    <button class="rounded bg-slate-700 px-3 py-2 disabled:opacity-50" disabled="@busy" @onclick="() => Open(node)">Browse</button>
+                }
+                else
+                {
+                    <button class="rounded bg-sky-700 px-3 py-2 disabled:opacity-50" disabled="@busy" @onclick="() => Read(node)">Read value</button>
+                }
+            </li>
+        }
+    </ul>
+    @if (sample is not null)
+    {
+        <section class="mt-4 rounded border border-slate-700 p-4">
+            <h2 class="font-bold">@readName</h2>
+            <p class="break-all">Value: @Format(sample.Value)</p>
+            <p>Quality: @sample.Quality · Sampled (UTC): @sample.Timestamp.UtcDateTime.ToString("O")</p>
+        </section>
+    }
+    <p role="status" class="mt-4 text-slate-300">@(busy ? "Querying OPC UA…" : message)</p>
+}
+
+@code {
+    IReadOnlyList<BrowseNode> nodes = [];
+    readonly List<(string? NodeId, string Name)> trail = [];
+    string? current;
+    string location = "Objects", message = "Select Browse Objects to connect.", readName = "";
+    bool busy, disposed;
+    SampledValue? sample;
+    Timer? timer;
+
+    protected override void OnInitialized()
+    {
+        timer = new Timer(_ =>
+        {
+            if (!disposed) _ = InvokeAsync(() =>
+            {
+                if (disposed) return;
+                if (!Queries.IsAvailable)
+                {
+                    nodes = []; sample = null; trail.Clear(); current = null; location = "Objects";
+                    message = "Select Browse Objects to connect.";
+                }
+                StateHasChanged();
+            });
+        }, null, 500, 500);
+    }
+
+    Task Root() => Guard(async () =>
+    {
+        var result = await Queries.BrowseAsync(null);
+        nodes = result; current = null; location = "Objects"; trail.Clear(); sample = null;
+        message = $"{nodes.Count} nodes returned by the server.";
+    });
+
+    Task Open(BrowseNode node) => Guard(async () =>
+    {
+        var result = await Queries.BrowseAsync(node.NodeId);
+        trail.Add((current, location)); current = node.NodeId; location = node.DisplayName;
+        nodes = result; sample = null; message = $"{nodes.Count} nodes returned by the server.";
+    });
+
+    Task Back() => Guard(async () =>
+    {
+        if (trail.Count == 0) return;
+        var parent = trail[^1];
+        var result = await Queries.BrowseAsync(parent.NodeId);
+        trail.RemoveAt(trail.Count - 1); current = parent.NodeId; location = parent.Name;
+        nodes = result; sample = null; message = $"{nodes.Count} nodes returned by the server.";
+    });
+
+    Task Read(BrowseNode node) => Guard(async () =>
+    {
+        sample = null;
+        sample = await Queries.ReadAsync(node.NodeId); readName = node.DisplayName;
+        message = sample.Quality == ValueQuality.Bad ? "Read returned Bad quality; the value is unavailable." : "Value read from OPC UA.";
+    });
+
+    async Task Guard(Func<Task> action)
+    {
+        if (busy || disposed) return;
+        busy = true;
+        try { await action(); }
+        catch (Exception ex) { sample = null; message = ex.Message; }
+        finally { busy = false; }
+    }
+
+    static string Format(object? value) => value is Array array
+        ? string.Join(", ", array.Cast<object?>().Select(Format))
+        : Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? "(null)";
+
+    public void Dispose() { disposed = true; timer?.Dispose(); }
+}
+

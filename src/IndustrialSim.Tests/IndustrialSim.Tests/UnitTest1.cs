@@ -1,9 +1,5 @@
-﻿using ConveyorSimLib;
-using InductionMotorSimLib;
-using IndustrialSimLib;
+﻿using IndustrialSimLib;
 using IndustrialSimLib.SimEvents;
-using PackageSimLib;
-using VfdSimLib;
 
 namespace IndustrialSim.Tests;
 
@@ -32,60 +28,80 @@ public sealed class SimulationTests
     [Fact]
     public void Vfd_RampsFrequency_AndTripsOnUndervoltage()
     {
-        var settings = new VfdSettings { Accel = 10, RatedVoltageLL = 400 };
-        var state = new VfdState();
-        state.TargetFrequency.Set(20);
-        state.HeatsinkTemp.Set(settings.AmbientTemp);
-        var inputs = new VfdInputs();
-        inputs.SupplyVoltageLL.Set(400);
-        var outputs = new VfdOutputs();
-        var vfd = new Vfd(settings, state, inputs, outputs);
-        var sim = new SimState((_, _) => { });
-
-        vfd.Step(0.5, sim);
-        Assert.Equal(5, outputs.OutputFrequency.Value, 6);
-        inputs.SupplyVoltageLL.Set(100);
-        vfd.Step(0.1, sim);
-        vfd.Step2(0.1, sim);
-        Assert.Equal(VfdFaultCode.UnderVoltage, sim.ActiveTrip);
+        using var rig = new ScriptDeviceRig();
+        rig.Setting("accelerationHzPerSecond", 10.0);
+        rig.Setting("ratedVoltageLL", 400.0);
+        rig.State("targetFrequencyHz", 20.0);
+        rig.Input("supplyVoltageLL", 400.0);
+        rig.Control(0.5);
+        Assert.Equal(5, rig.OutputNumber("outputFrequencyHz"), 6);
+        rig.Input("supplyVoltageLL", 100.0);
+        rig.Tick(dt: 0.1);
+        Assert.Equal("UnderVoltage", rig.Trip);
     }
 
     [Fact]
     public void Motor_AcceleratesAndProducesCurrent()
     {
-        var settings = new InductionMotorSettings();
-        var state = new InductionMotorState();
-        state.Trated.Set(30);
-        state.VratedPhPh.Set(400);
-        var inputs = new InductionMotorInputs();
-        inputs.DriveFrequencyCmd.Set(25);
-        inputs.DriveVoltageCmd.Set(200);
-        var outputs = new InductionMotorOutputs();
-        new InductionMotor(settings, state, inputs, outputs).Step(0.01, new SimState((_, _) => { }));
-        Assert.True(state.SpeedRpm.Value > 0);
-        Assert.True(outputs.PhaseCurrent.Value > 0);
+        using var rig = new ScriptDeviceRig();
+        rig.Set(rig.Motor, "state.ratedTorqueNm", 30.0);
+        rig.Set(rig.Motor, "state.ratedVoltageLL", 400.0);
+        rig.Set(rig.Motor, "inputs.driveFrequencyHz", 25.0);
+        rig.Set(rig.Motor, "inputs.driveVoltageLL", 200.0);
+        rig.MotorStep(0.01);
+        Assert.True(ScriptDeviceRig.Number(rig.Motor, "state.speedRpm") > 0);
+        Assert.True(ScriptDeviceRig.Number(rig.Motor, "outputs.phaseCurrentA") > 0);
     }
 
     [Fact]
     public void Package_HasValidDefaultMass()
-        => Assert.InRange(new Package().MassKg.Value, 0.5, 20);
+    {
+        using var rig = new ScriptDeviceRig();
+        Assert.InRange(ScriptDeviceRig.Number(rig.Package, "state.massKg"), 0.5, 20);
+        Assert.Equal(1, ScriptDeviceRig.Number(rig.Package, "outputs.massKg"), 6);
+    }
+
+    [Fact]
+    public void Package_MovePhaseAdvancesPositionAndPreservesMass()
+    {
+        using var rig = new ScriptDeviceRig();
+        rig.Set(rig.Package, "inputs.beltSpeedMetersPerSecond", 2.0);
+        rig.PackageStep(0.25);
+        Assert.Equal(0.5, ScriptDeviceRig.Number(rig.Package, "state.positionM"), 6);
+        Assert.Equal(0.5, ScriptDeviceRig.Number(rig.Package, "outputs.positionM"), 6);
+        Assert.Equal(1, ScriptDeviceRig.Number(rig.Package, "outputs.massKg"), 6);
+    }
+
+    [Theory]
+    [InlineData("underVoltage", 350, 200)]
+    [InlineData("overVoltage", 450, 500)]
+    public void Supply_AnomalySlewsToTargetAndRecovers(string anomaly, double firstVoltage, double finalVoltage)
+    {
+        using var rig = new ScriptDeviceRig();
+        rig.Set(rig.Supply, "state.anomalies." + anomaly, true);
+        rig.SupplyStep(0.1);
+        Assert.Equal(firstVoltage, ScriptDeviceRig.Number(rig.Supply, "outputs.lineLineVoltage"), 6);
+        rig.SupplyStep(0.5);
+        Assert.Equal(finalVoltage, ScriptDeviceRig.Number(rig.Supply, "outputs.lineLineVoltage"), 6);
+        rig.Set(rig.Supply, "state.anomalies." + anomaly, false);
+        rig.SupplyStep(0.5);
+        Assert.Equal(400, ScriptDeviceRig.Number(rig.Supply, "outputs.lineLineVoltage"), 6);
+        Assert.Equal(50, ScriptDeviceRig.Number(rig.Supply, "outputs.frequencyHz"), 6);
+    }
 
     [Fact]
     public void Conveyor_AdvancesAndExposesProtocolNeutralTags()
     {
-        var machine = new ConveyorMachine(new ConveyorOptions
-        {
-            SegmentCount = 2,
-            LengthMeters = 20,
-            PackageSpawnPeriodSeconds = 1,
-            PackageMassKg = 5
-        });
-
-        for (int i = 0; i < 100; i++) machine.Step(0.01);
-
-        Assert.Equal(1, machine.SimulationTime, 8);
-        Assert.True(machine.PackageCount > 0);
-        Assert.Contains(machine.Tags, tag => tag.Path == "Segments.Segment0.Motor.SpeedRpm");
-        Assert.All(machine.Tags, tag => Assert.NotNull(tag.Value));
+        using var rig = new ScriptDeviceRig(segments: 2, length: 20);
+        for (int i = 0; i < 100; i++) rig.ConveyorStep(0.01);
+        Assert.Equal(1, ScriptDeviceRig.Number(rig.ConveyorState, "sim.time"), 8);
+        Assert.True(ScriptDeviceRig.Number(rig.ConveyorState, "packageCount") > 0);
+        var tags = rig.Conveyor.GetMember("tags").Elements;
+        Assert.Contains(tags, tag => ScriptDeviceRig.Text(tag, "path") == "Segments.Segment0.Motor.SpeedRpm");
+        Assert.All(tags, tag => Assert.NotNull(rig.TagValue(tag).ToClr()));
+        Assert.All(rig.ConveyorState.GetMember("packages").Elements,
+            package => Assert.Equal(5, ScriptDeviceRig.Number(package, "state.massKg"), 6));
+        Assert.Contains(rig.ConveyorState.GetMember("packages").Elements,
+            package => ScriptDeviceRig.Number(package, "state.positionM") > 0);
     }
 }

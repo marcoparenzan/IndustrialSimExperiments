@@ -30,3 +30,4 @@
 12. Automated browser tests, server restart, queue overflow, load and interoperability with third-party clients.
 
 The course can be extended by modules: today the deep-dives describe contracts, experiments and completion criteria, but they do not promise support that this server already implements.
+

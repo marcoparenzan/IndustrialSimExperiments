@@ -1,0 +1,83 @@
+@page "/gateway/settings"
+@rendermode InteractiveServer
+@layout GatewayLayout
+@using SimDataGatewayCore.Mqtt
+@inject GatewayService Gateway
+
+<PageTitle>Namespace &amp; MQTT - SimDataGateway</PageTitle>
+
+<h1 class="text-2xl font-semibold text-white">Namespace &amp; MQTT</h1>
+<p class="mt-1 text-sm text-slate-400">The Unified Namespace hierarchy and broker every sampled value is published to.</p>
+
+<div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <div class="overflow-x-auto rounded-lg border border-slate-800 bg-slate-900 p-5 space-y-4">
+        <div class="text-sm font-semibold text-white">Namespace hierarchy</div>
+        <div>
+            <label class="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-400">Enterprise</label>
+            <InputText class="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 focus:border-sky-500 focus:outline-none" @bind-Value="Gateway.Config.Namespace.Enterprise" />
+        </div>
+        <div>
+            <label class="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-400">Site</label>
+            <InputText class="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 focus:border-sky-500 focus:outline-none" @bind-Value="Gateway.Config.Namespace.Site" />
+        </div>
+        <div>
+            <label class="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-400">Area</label>
+            <InputText class="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 focus:border-sky-500 focus:outline-none" @bind-Value="Gateway.Config.Namespace.Area" />
+        </div>
+        <div>
+            <label class="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-400">Line</label>
+            <InputText class="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 focus:border-sky-500 focus:outline-none" @bind-Value="Gateway.Config.Namespace.Line" />
+        </div>
+        <div>
+            <label class="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-400">Topic template</label>
+            <InputText class="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 focus:border-sky-500 focus:outline-none font-mono" @bind-Value="Gateway.Config.Namespace.TopicTemplate" />
+            <p class="mt-1 text-xs text-slate-500">Placeholders: {Enterprise} {Site} {Area} {Line} {Source} {Tag}</p>
+        </div>
+    </div>
+
+    <div class="overflow-x-auto rounded-lg border border-slate-800 bg-slate-900 p-5 space-y-4">
+        <div class="text-sm font-semibold text-white">MQTT broker</div>
+        <div>
+            <label class="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-400">Host</label>
+            <InputText class="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 focus:border-sky-500 focus:outline-none" @bind-Value="Gateway.Config.Mqtt.Host" />
+        </div>
+        <div>
+            <label class="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-400">Port</label>
+            <InputNumber class="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 focus:border-sky-500 focus:outline-none" @bind-Value="Gateway.Config.Mqtt.Port" />
+        </div>
+        <div>
+            <label class="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-400">Client ID</label>
+            <InputText class="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 focus:border-sky-500 focus:outline-none" @bind-Value="Gateway.Config.Mqtt.ClientId" />
+        </div>
+
+        <div class="pt-2">
+            <div class="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-400">Preview</div>
+            <div class="rounded-md bg-slate-950 px-3 py-2 font-mono text-xs text-sky-400">
+                @MqttUnsPublisher.BuildTopic(Gateway.Config.Namespace, "Sim", "Segment0MotorSpeed")
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-6">
+    <button class="rounded-md bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-500 disabled:opacity-50" @onclick="SaveAsync" disabled="@busy">Save &amp; apply</button>
+    @if (saved)
+    {
+        <span class="ml-3 text-sm text-emerald-400">Saved. Settings applied; the previous running/stopped state was preserved.</span>
+    }
+</div>
+
+@code {
+    private bool busy;
+    private bool saved;
+
+    private async Task SaveAsync()
+    {
+        busy = true;
+        saved = false;
+        await Gateway.SaveAndReloadAsync();
+        busy = false;
+        saved = true;
+    }
+}
+

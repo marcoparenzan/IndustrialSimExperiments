@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -13,10 +13,11 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../IndustrialSimLib/IndustrialSimLib.csproj" />
-    <ProjectReference Include="../../VfdSimLib/VFDSimLib.csproj" />
-    <ProjectReference Include="../../InductionMotorLib/InductionMotorSimLib.csproj" />
-    <ProjectReference Include="../../PackageSimLib/PackageSimLib.csproj" />
-    <ProjectReference Include="../../ConveyorSimLib/ConveyorSimLib.csproj" />
+    <ProjectReference Include="../../SimScriptingLib/SimScriptingLib.csproj" />
+    <ProjectReference Include="../../SimHostLib/SimHostLib.csproj" />
+    <ProjectReference Include="../../SimScreensLib/SimScreensLib.csproj" />
+    <ProjectReference Include="../../SimulationLib/SimulationLib.csproj" />
   </ItemGroup>
-  <ItemGroup><Using Include="Xunit" /></ItemGroup>
+  <ItemGroup><Using Include="SimHostLib" /><Using Include="Xunit" /><Compile Include="../CourseMachineParityTests.cs" /></ItemGroup>
 </Project>
+

@@ -1,5 +1,18 @@
 # Methods, arguments and the semantics of commands
 
+> **Sim course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/SimApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantNodeManager.cs` contains the readable SDK address-space construction; physical stepping belongs to the scripts. The production `PlantServer`/`--legacy` path is removed; historical C# physics is archived in local tag `sim-csharp-oracle`. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `sim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
+## Runnable baseline
+
+With the Sim course server running:
+
+```powershell
+dotnet run --project src/SimApp -- course client methods
+dotnet run --project src/SimApp -- course client method-errors
+```
+
+Expect outputs and `BadInvalidState` for a second Start. The coordinator serializes preconditions and changes for reactor and water. Script-local Start is idempotent, but the course UA contract deliberately rejects repeated Start. A rejected recipe must not mutate the setpoint.
+
 ## Concepts
 
 Call identifies an ObjectId and a MethodId: the method belongs to an object. InputArguments and OutputArguments describe names, DataType, ValueRank and description. A command can have process preconditions in addition to type validation. BadInvalidState indicates that the command is not valid in the current state.
@@ -22,7 +35,7 @@ A Call timeout does not prove that the command was not executed. Avoid blind ret
 
 ## Goals and lab
 
-Estimated time: 90 minutes. Read [RunMethods.cs](../../../src/OpcUaCourse/UaCourse/Labs/RunMethods.cs) and the MethodState callbacks in [PlantServer.cs](../../../src/OpcUaCourse/UaCourse/PlantServer.cs). Run client methods with the server running and observe the new events in the web app.
+Estimated time: 90 minutes. Read [RunMethods.cs](../../../src/OpcUaCourse/UaCourse/Labs/RunMethods.cs) and the MethodState callbacks in [PlantNodeManager.cs](../../../src/OpcUaCourse/UaCourse/PlantNodeManager.cs). Run client methods with the server running and observe the new events in the web app.
 
 ## A remote call has a public contract
 
@@ -75,3 +88,5 @@ Call Stop, Start, Start. The second Start must fail with BadInvalidState, while 
 Reference: [Method Service Set](https://reference.opcfoundation.org/Core/Part4/v105/docs/5.12).
 
 [Index](README.md) · [Using the samples](../USAGE.md) · [Architecture](../ARCHITECTURE.md)
+
+

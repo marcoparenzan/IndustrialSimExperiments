@@ -1,5 +1,17 @@
 # ObjectType, VariableType and modeling rules
 
+> **Sim course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/SimApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantNodeManager.cs` contains the readable SDK address-space construction; physical stepping belongs to the scripts. The production `PlantServer`/`--legacy` path is removed; historical C# physics is archived in local tag `sim-csharp-oracle`. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `sim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
+## Runnable baseline
+
+With the Sim course server running:
+
+```powershell
+dotnet run --project src/SimApp -- course client model
+```
+
+Expect matching type/instance DataTypes, a HasTypeDefinition link and the Mandatory rule. `CourseModelProvider` reuses the course NodeManager declarations; the generic simulation adapter does not infer ReactorType from script tag names.
+
 ## Concepts
 
 An ObjectType is a navigable contract, different from a C# class. ReactorType derives from BaseObjectType, declares Temperature and marks it Mandatory. A property of the instance that is not declared in the type can be an extension; a conforming instance must materialize the mandatory children. ModellingRule is not a simple application attribute: it is a reference to a standard object.
@@ -22,7 +34,7 @@ A folder with well-ordered names does not replace a typed model. The visual hier
 
 ## Goals and prerequisites
 
-Estimated time: 90–120 minutes. After browse and Read, you learn to design a reusable contract. The lab consists in comparing type and instance in [PlantServer.cs](../../../src/OpcUaCourse/UaCourse/PlantServer.cs); there is not yet a dedicated command that certifies the complete conformity of the model.
+Estimated time: 90–120 minutes. After browse and Read, you learn to design a reusable contract. The lab consists in comparing type and instance in [PlantNodeManager.cs](../../../src/OpcUaCourse/UaCourse/PlantNodeManager.cs); there is not yet a dedicated command that certifies the complete conformity of the model.
 
 ## Two type systems, two roles
 
@@ -81,3 +93,5 @@ Design Reactor2. The Temperature of the two instances must have the same relativ
 References: [Part 3](https://reference.opcfoundation.org/Core/Part3/), [Information Model, Part 5](https://reference.opcfoundation.org/Core/Part5/).
 
 [Index](README.md) · [Using the samples](../USAGE.md) · [Architecture](../ARCHITECTURE.md)
+
+

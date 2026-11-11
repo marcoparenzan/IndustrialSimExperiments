@@ -1,5 +1,7 @@
 # Custom types: RecipeDataType, encoding and a dynamic client
 
+> **Sim course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/SimApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantNodeManager.cs` contains the readable SDK address-space construction; physical stepping belongs to the scripts. The production `PlantServer`/`--legacy` path is removed; historical C# physics is archived in local tag `sim-csharp-oracle`. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `sim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
 This lesson implements a custom UA type, a structured Variable, a Method that receives the structure and a subscription on the composite value. It includes two clients: one knows the C# class; the other builds the type from the metadata of the server, without depending on the simulator's DLL.
 
 ## Goals, prerequisites and code
@@ -21,15 +23,15 @@ The encodeable code is written by hand to make the contract visible. Generation 
 From the repository root, restore the dependencies and build. Stop the processes that use the same build outputs before rebuilding on Windows.
 
 ```powershell
-dotnet restore src/ForgeIndustrial.slnx
-dotnet build src/ForgeIndustrial.slnx --no-restore
-dotnet run --project src/OpcUaCourse/UaCourse --no-build -- server
+dotnet restore src/IndustrialSim.slnx
+dotnet build src/IndustrialSim.slnx --no-restore
+dotnet run --project src/SimApp -- course server
 ```
 
 In a second terminal:
 
 ```powershell
-dotnet run --project src/OpcUaCourse/UaCourse --no-build -- client custom-types
+dotnet run --project src/SimApp -- course client custom-types
 dotnet run --project src/OpcUaCourse/UaCourse.DynamicClient --no-build
 ```
 
@@ -154,3 +156,4 @@ The lab verifies static/dynamic decoding, metadata, Call, Read and subscription.
 References: [DataTypeDefinition, Part 3](https://reference.opcfoundation.org/Core/Part3/), [ExtensionObject, Part 6](https://reference.opcfoundation.org/Core/Part6/v105/docs/5.2.2.15), [official SDK](https://github.com/OPCFoundation/UA-.NETStandard) (package version 1.5.376.244).
 
 [Index](README.md) · [Using the samples](../USAGE.md) · [Architecture](../ARCHITECTURE.md)
+

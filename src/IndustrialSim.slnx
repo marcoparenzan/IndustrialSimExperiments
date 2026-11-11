@@ -1,0 +1,44 @@
+<Solution>
+  <Folder Name="/Core/">
+    <Project Path="SimHostLib/SimHostLib.csproj" />
+    <Project Path="SimulationLib/SimulationLib.csproj" />
+    <Project Path="SimScreensLib/SimScreensLib.csproj" />
+    <Project Path="SimScriptingLib/SimScriptingLib.csproj" />
+    <Project Path="IndustrialSimLib/IndustrialSimLib.csproj" />
+  </Folder>
+  <Folder Name="/Devices/">
+  </Folder>
+  <Folder Name="/Machines/">
+  </Folder>
+  <Folder Name="/Protocols/">
+    <Project Path="ConsoleDashboardLib/ConsoleDashboardLib.csproj" />
+    <Project Path="MqttServerLib/MqttServerLib.csproj" />
+    <Project Path="OpcUaServerLib/OpcUaServerLib.csproj" />
+  </Folder>
+  <Folder Name="/Applications/">
+    <Project Path="SimApp/SimApp.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="SimAppTests/SimAppTests.csproj" />
+    <Project Path="SimulationLib/Tests/SimulationLib.Tests.csproj" />
+    <Project Path="CourseProviderTests/CourseProviderTests.csproj" />
+    <Project Path="SimDataGatewayTests/SimDataGatewayTests.csproj" />
+    <Project Path="SimProtocolTests/SimProtocolTests.csproj" />
+    <Project Path="IndustrialSim.Tests/IndustrialSim.Tests/IndustrialSim.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Tools/">
+    <Project Path="SimScriptingTools/SimScriptingTools.csproj" />
+  </Folder>
+  <Folder Name="/OpcUaCourse/">
+    <Project Path="OpcUaCourse/UaCourse/UaCourse.csproj" />
+    <Project Path="OpcUaCourse/UaCourse.Web/UaCourse.Web.csproj" />
+    <Project Path="OpcUaCourse/UaCourse.DynamicClient/UaCourse.DynamicClient.csproj" />
+  </Folder>
+  <Folder Name="/SimDataGateway/Core/">
+    <Project Path="SimDataGatewayCore/SimDataGatewayCore.csproj" />
+  </Folder>
+  <Folder Name="/SimDataGateway/" />
+  <Project Path="SimGatewayLib/SimGatewayLib.csproj" />
+  <Project Path="SimGatewayTests/SimGatewayTests.csproj" />
+</Solution>
+

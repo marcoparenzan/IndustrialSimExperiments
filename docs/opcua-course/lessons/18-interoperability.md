@@ -1,5 +1,7 @@
 # NodeSet, companion specifications, diagnostics and the final project
 
+> **Sim course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/SimApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantNodeManager.cs` contains the readable SDK address-space construction; physical stepping belongs to the scripts. The production `PlantServer`/`--legacy` path is removed; historical C# physics is archived in local tag `sim-csharp-oracle`. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `sim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
 ## Concepts
 
 A shared model describes meaning and contracts beyond the transport. NodeSet2 allows nodes and dependencies to be distributed; companion specifications model specific domains. Before inventing a PumpType check the official models suited to the domain. Conformance and interoperability require independent clients and behavior tests.
@@ -91,3 +93,4 @@ The thirteen labs cover the client/server core and the custom recipe type; an in
 References: [OPC Foundation models](https://github.com/OPCFoundation/UA-Nodeset), [NodeSet and models, Part 6](https://reference.opcfoundation.org/Core/Part6/), [Discovery, Part 12](https://reference.opcfoundation.org/Core/Part12/).
 
 [Index](README.md) · [Using the samples](../USAGE.md) · [Architecture](../ARCHITECTURE.md)
+

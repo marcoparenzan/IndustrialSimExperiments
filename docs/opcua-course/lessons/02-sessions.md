@@ -1,5 +1,17 @@
 # Discovery, endpoints, SecureChannel and Session
 
+> **Sim course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/SimApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantNodeManager.cs` contains the readable SDK address-space construction; physical stepping belongs to the scripts. The production `PlantServer`/`--legacy` path is removed; historical C# physics is archived in local tag `sim-csharp-oracle`. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `sim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
+## Runnable baseline
+
+With the Sim course server running:
+
+```powershell
+dotnet run --project src/SimApp -- course client read
+```
+
+Inspect the session security line and the DataValue status/timestamps, not just the numeric value. For this chapter the runnable baseline is Read; advanced or UI exercises below do not add CLI subcommands.
+
 ## Concepts
 
 Discovery describes endpoints, security policies, modes and user tokens. The SecureChannel protects the messages; the Session keeps the application context. A Subscription belongs to a Session but has a lifecycle of its own. If TCP drops, the session is not necessarily lost immediately: the timeout and the recovery strategies matter.
@@ -89,3 +101,4 @@ You have to choose between retry and fixing the configuration:
 Reference: [Services, Part 4](https://reference.opcfoundation.org/Core/Part4/).
 
 [Index](README.md) · [Using the samples](../USAGE.md) · [Architecture](../ARCHITECTURE.md)
+

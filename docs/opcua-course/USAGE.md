@@ -14,33 +14,33 @@ The Start/Stop commands are also available as hotspots on the background, descri
 
 The home page is also available at `/dashboards` and contains no live values or commands. Every dashboard can be opened directly or reloaded. An unknown identifier shows "Dashboard not found" with a link back to the home page. On mobile the sidebar becomes a top navigation; the synoptic keeps its internal horizontal scrolling to preserve legibility.
 
-## VFD drive screen (ForgeSimApp)
+## VFD drive screen (SimApp)
 
-`/dashboards/vfd` is fed by a second, read-only connection to the OPC UA server of `ForgeSimApp` (default `opc.tcp://localhost:4840/ForgeSim`; change it with the `ForgeSim:Endpoint` setting, for example `--ForgeSim:Endpoint=opc.tcp://host:4840/ForgeSim`). It shows the supply, DC bus, inverter output, heatsink, motor and relay tags of conveyor segment 0. With the Python conveyor (default) it also shows the active trip; with the C# conveyor that label stays at "—" because `Machine.ActiveTrip` exists only in the Python machine.
+`/dashboards/vfd` is fed by a second, read-only connection to the OPC UA server of `SimApp` (default `opc.tcp://localhost:4840/Sim`; change it with the `Sim:Endpoint` setting, for example `--Sim:Endpoint=opc.tcp://host:4840/Sim`). It shows the supply, DC bus, inverter output, heatsink, motor and relay tags of conveyor segment 0. With the Python conveyor (default) it also shows the active trip; with the C# conveyor that label stays at "—" because `Machine.ActiveTrip` exists only in the Python machine.
 
-If ForgeSimApp is not running, the chip in the header says so and the labels show "—"; the other dashboards keep working. The screen has no commands: ForgeSim's variables are read-only. See [lesson 19](lessons/19-forgesim-vfd.md).
+If SimApp is not running, the chip in the header says so and the labels show "—"; the other dashboards keep working. The screen has no commands: Sim's variables are read-only. See [lesson 19](lessons/19-sim-vfd.md).
 
 ## Console labs
 
 With the server already running:
 
 ```powershell
-dotnet run --project src/OpcUaCourse/UaCourse -- client browse
-dotnet run --project src/OpcUaCourse/UaCourse -- client paths
-dotnet run --project src/OpcUaCourse/UaCourse -- client read
-dotnet run --project src/OpcUaCourse/UaCourse -- client write
-dotnet run --project src/OpcUaCourse/UaCourse -- client types
-dotnet run --project src/OpcUaCourse/UaCourse -- client custom-types
-dotnet run --project src/OpcUaCourse/UaCourse -- client ranges
-dotnet run --project src/OpcUaCourse/UaCourse -- client model
-dotnet run --project src/OpcUaCourse/UaCourse -- client method-errors
-dotnet run --project src/OpcUaCourse/UaCourse -- client methods
-dotnet run --project src/OpcUaCourse/UaCourse -- client errors
-dotnet run --project src/OpcUaCourse/UaCourse -- client subscribe
-dotnet run --project src/OpcUaCourse/UaCourse -- client events
+dotnet run --project src/SimApp -- course client browse
+dotnet run --project src/SimApp -- course client paths
+dotnet run --project src/SimApp -- course client read
+dotnet run --project src/SimApp -- course client write
+dotnet run --project src/SimApp -- course client types
+dotnet run --project src/SimApp -- course client custom-types
+dotnet run --project src/SimApp -- course client ranges
+dotnet run --project src/SimApp -- course client model
+dotnet run --project src/SimApp -- course client method-errors
+dotnet run --project src/SimApp -- course client methods
+dotnet run --project src/SimApp -- course client errors
+dotnet run --project src/SimApp -- course client subscribe
+dotnet run --project src/SimApp -- course client events
 ```
 
-`dotnet run --project src/OpcUaCourse/UaCourse -- client forgesim [endpoint]` is different: it connects to the `ForgeSimApp` simulator (default `opc.tcp://localhost:4840/ForgeSim`, start it with `dotnet run --project src/ForgeSimApp -- --protocols OpcUa`) and belongs to [lesson 19](lessons/19-forgesim-vfd.md). It is not part of `all` or `verify`.
+`dotnet run --project src/SimApp -- course client sim [endpoint]` is different: it connects to the `SimApp` simulator (default `opc.tcp://localhost:4840/Sim`, start it with `dotnet run --project src/SimApp -- run --machine Conveyor --protocols OpcUa`) and belongs to [lesson 19](lessons/19-sim-vfd.md). It is not part of `all` or `verify`.
 
 `client all` runs the thirteen course labs in sequence. `verify` starts its own server: stop the external server first. Subscribe and events end when a notification arrives; they time out after 10 s if none does.
 
@@ -69,7 +69,24 @@ Publish `Line2.Speed` in the NodeManager, add the entry to the Screens property 
 | BadInvalidState on Start | The reactor is already running; run Stop |
 | BadOutOfRange | The target must be finite and between 20 and 90 |
 | Port in use during verify | Stop `server` before starting the verification |
-| Port 4841 in use by something else | Another OPC UA server? `ForgeSimApp` uses 4840, not 4841 |
-| VFD screen says "ForgeSimApp unavailable" | Start `ForgeSimApp` with `--protocols OpcUa`; check that port 4840 is free and that the endpoint matches `ForgeSim:Endpoint` |
+| Port 4841 in use by something else | Another OPC UA server? `SimApp` uses 4840, not 4841 |
+| VFD screen says "SimApp unavailable" | Start `SimApp` with `--protocols OpcUa`; check that port 4840 is free and that the endpoint matches `Sim:Endpoint` |
 
-`dotnet build src/ForgeIndustrial.slnx --no-restore` builds the whole repository, course included. Private keys and build outputs live outside the repository (artifacts root and the central build output), so Git never sees them. Do not delete the PKI folder while the applications are running.
+`dotnet build src/IndustrialSim.slnx --no-restore` builds the whole repository, course included. Private keys and build outputs live outside the repository (artifacts root and the central build output), so Git never sees them. Do not delete the PKI folder while the applications are running.
+
+## Sim Studio Course area and script discovery
+
+The primary UI is `dotnet run --project src/SimApp -- studio` on loopback port 5090, `/course`. Run buttons capture fixed client-lab output, start the secure course server automatically where needed, and time out after 30 seconds. Stop the course server from the Course header before running an independent `verify` process. The separate web application described above is retained as a reference.
+
+`sim course server` needs `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `CourseOpsRoot.Resolve()` first validates `SIM_OPS_ROOT` if set, then walks upward from the working directory and executable directory looking for `ops/` containing both scripts. Development builds finally try the source-checkout path embedded through CallerFilePath. Deployment outside the checkout should explicitly set `SIM_OPS_ROOT` to the complete ops directory. This resolver is separate from Studio's `--Ops:Root` configuration.
+
+The exact missing-root diagnostic is:
+
+```text
+Course scripts reactor/water missing under '<resolved root>'. Set SIM_OPS_ROOT to the external ops directory.
+```
+
+An invalid explicit `SIM_OPS_ROOT` fails rather than silently selecting another directory. `--legacy` is removed. Historical C# physics is recoverable from the local `sim-csharp-oracle` tag; the active course uses the scripted plant exclusively. Certificate/NodeSet artifacts use `UACOURSE_ARTIFACTS_ROOT` or `%LOCALAPPDATA%\UaCourse`; all clients and the server must share that setting.
+
+For Studio Run buttons, do not simultaneously start a separate `sim course server` process on 4841. Studio owns the server it starts; an occupied port is reported as a startup error, and Studio will not terminate an external process. Stop the external course server first, or use the standalone console clients against it.
+

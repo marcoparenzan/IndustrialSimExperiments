@@ -4,7 +4,7 @@ namespace UaCourse;
 
 public static class Configuration
 {
-    // Port 4841: ForgeSimApp's own OPC UA server listens on 4840, so both can run side by side.
+    // Port 4841: SimApp's own OPC UA server listens on 4840, so both can run side by side.
     public const string Endpoint = "opc.tcp://localhost:4841/UaCourse";
 
     /// <summary>Where certificates (including private keys), the exported NodeSet2 and the ASP.NET data-protection keys are written.

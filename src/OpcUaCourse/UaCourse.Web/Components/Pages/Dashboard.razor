@@ -1,7 +1,7 @@
 @page "/dashboards/{ScreenId}"
 @rendermode InteractiveServer
 @implements IAsyncDisposable
-@using UaCourse.Web.Modules
+@using SimScreensLib
 @using UaCourse.Web.Services
 @inject ScreenCatalog Catalog
 @inject UaConnection Connection
@@ -44,9 +44,9 @@ else
     else
     {
     <aside class="control-panel">
-        <p class="eyebrow">READ ONLY / FORGESIMAPP</p><h2>Live data</h2>
-        <p>This screen shows tags published by ForgeSimApp. They are read-only: the simulator accepts no writes or commands over OPC UA.</p>
-        <p class="fine-print">Start the simulator with <code>dotnet run --project src/ForgeSimApp -- --protocols OpcUa</code>. Hover over a value to see the tag path, quality and timestamp. See lesson 19.</p>
+        <p class="eyebrow">READ ONLY / SIMAPP</p><h2>Live data</h2>
+        <p>This screen shows tags published by SimApp. They are read-only: the simulator accepts no writes or commands over OPC UA.</p>
+        <p class="fine-print">Start the simulator with <code>dotnet run --project src/SimApp -- --protocols OpcUa</code>. Hover over a value to see the tag path, quality and timestamp. See lesson 19.</p>
     </aside>
     }
 </div>
@@ -97,3 +97,4 @@ else
     private Task RunScreenCommand(ScreenCommand command) => Execute(() => Connection.CallAsync(command.Method));
     public async ValueTask DisposeAsync() { stop.Cancel(); if (refresh is not null) await refresh; stop.Dispose(); }
 }
+

@@ -24,7 +24,11 @@ public class MyOpcUaServerHost
         };
 
         // Ensure certificate store folders exist
-        var basePki = Path.Combine(AppContext.BaseDirectory, "pki");
+        string safeName = string.Concat(name.Select(character => Path.GetInvalidFileNameChars().Contains(character) ? '_' : character));
+        var endpoint = new Uri(endpointUrl);
+        string safeHost = string.Concat(endpoint.Host.Select(character => Path.GetInvalidFileNameChars().Contains(character) ? '_' : character));
+        string storeName = $"{safeName}-{safeHost}-{endpoint.Port}";
+        var basePki = Path.Combine(AppContext.BaseDirectory, "pki", "servers", storeName);
         var ownPath = Path.Combine(basePki, "own");
         var trustedPath = Path.Combine(basePki, "trusted");
         var issuersPath = Path.Combine(basePki, "issuers");
@@ -72,7 +76,7 @@ public class MyOpcUaServerHost
         bool haveCert = await app.CheckApplicationInstanceCertificate(true, 2048);
         if (!haveCert) throw new InvalidOperationException("Unable to create application certificate.");
 
-        var server = new MyOpcUaServer(createNodeManager);
+        var server = new MyOpcUaServer(createNodeManager, $"urn:IndustrialSim:{name}");
         await app.Start(server);
 
         return new MyOpcUaServerHost(app, server);

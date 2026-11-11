@@ -40,3 +40,4 @@ These gaps are recorded in the roadmap as supply-side protection and transformer
 ## Safety
 
 These are simplified models for simulation and education. Do not use them for the design of safety or protection systems; protection settings and coordination studies belong to a qualified engineer using the manufacturer's data and the applicable standards.
+

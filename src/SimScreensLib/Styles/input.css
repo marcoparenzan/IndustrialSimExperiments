@@ -1,0 +1,6 @@
+@import "tailwindcss";
+@import "./theme.css";
+@import "./sim.css";
+@source "../../**/*.{razor,html,cs}";
+@source "../../SimApp/Components/**/*.razor";
+@source "../../SimGatewayLib/**/*.razor";

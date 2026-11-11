@@ -1,0 +1,16 @@
+{
+  "id": "reactor",
+  "title": "Reactor and recipes",
+  "description": "Course reactor physics on a deterministic 500 ms clock; scalar recipe target via ApplyRecipe.",
+  "background": "reactor.svg",
+  "source": "local",
+  "labels": [
+    { "node": "Reactor1.Temperature", "caption": "Temperature", "unit": "°C", "x": 50, "y": 45 },
+    { "node": "Reactor1.Setpoint", "caption": "Setpoint", "unit": "°C", "x": 76, "y": 25 },
+    { "node": "Reactor1.Running", "caption": "Running", "unit": "", "x": 24, "y": 25 }
+  ],
+  "commands": [
+    { "caption": "Start", "method": "Start", "x": 24, "y": 55 },
+    { "caption": "Stop", "method": "Stop", "x": 76, "y": 55 }
+  ]
+}

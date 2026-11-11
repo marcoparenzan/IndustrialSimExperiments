@@ -1,0 +1,34 @@
+@page "/hmi/{Screen}"
+@implements IDisposable
+@using SimApp.Services
+@using SimScreensLib
+@using IndustrialSimLib
+@using System.Globalization
+@inject StudioRuntime Runtime
+<PageTitle>HMI · Sim</PageTitle>
+<h1 class="mb-4 text-3xl font-bold">HMI · @Runtime.Host.SelectedMachine</h1>
+<p>State: @Runtime.Host.State · @Runtime.Host.Snapshot.SimulationTime.ToString("F2") s</p>
+<div class="workspace mx-auto max-w-[1250px]"><section class="canvas-panel">
+@if (definition is not null){<h2>@definition.Title</h2><Synoptic Screen="definition" Busy="busy" CommandRequested="Hotspot"/>}
+else {<p>No screen '@Screen' for selected machine.</p>@foreach(var machine in Runtime.Host.AvailableMachines){@if(ScreenCatalog.ForMachine(Runtime.OpsRoot,machine.ToLowerInvariant()).Screens.Any(s=>s.Id==Screen)){<button @onclick="()=>Switch(machine)">Switch to @machine</button>}}}
+</section><section class="control-panel"><h2>Command panel</h2>
+@if(!Runtime.Connected){<p>Start the machine from Machines to enable commands.</p>}
+@foreach(var command in Runtime.Host.Commands){<div class="my-4 border-b border-slate-700 pb-4"><h3>@command.Name</h3><p>@command.Description</p>
+@foreach(var parameter in command.Parameters){var key=command.Name+"/"+parameter.Name;<label>@parameter.Name (@parameter.DataType.Name) @parameter.Unit [@parameter.Minimum .. @parameter.Maximum]</label><input value="@Input(key)" @onchange="e=>inputs[key]=e.Value?.ToString()??string.Empty"/>}
+<button disabled="@(!Runtime.Connected || busy)" @onclick="()=>Execute(command)">@command.Name</button></div>}
+<p role="status">@message</p></section></div>
+@code {
+    [Parameter] public string Screen {get;set;}="vfd";
+    ScreenDefinition? definition; bool busy;string message="";Timer? timer;
+    Dictionary<string,string> inputs=new();
+    protected override void OnParametersSet()=>Load();
+    void Load()=>definition=ScreenCatalog.ForMachine(Runtime.OpsRoot,Runtime.Host.SelectedMachine.ToLowerInvariant()).Screens.FirstOrDefault(s=>s.Id==Screen);
+    protected override void OnInitialized()=>timer=new(_=>{_=InvokeAsync(()=>{Load();StateHasChanged();});},null,500,500);
+    string Input(string key)=>inputs.GetValueOrDefault(key, key == "SetTargetFrequency/hertz" ? "30" : "");
+    async Task Switch(string machine){await Runtime.Host.StopAsync();await Runtime.ApplyAsync(machine);await Runtime.Host.StartAsync();Load();}
+    Task Hotspot(ScreenCommand command)=>Send(command.Method,new Dictionary<string,object?>());
+    async Task Execute(MachineCommand command){try{var arguments=command.Parameters.ToDictionary(p=>p.Name,p=>(object?)Convert.ChangeType(Input(command.Name+"/"+p.Name),p.DataType,CultureInfo.InvariantCulture));await Send(command.Name,arguments);}catch(Exception ex){message=ex.Message;}}
+    async Task Send(string command,IReadOnlyDictionary<string,object?> arguments){busy=true;try{using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(2));var result=await Runtime.Host.DispatchAsync(command,arguments,timeout.Token);message=$"{result.Status}: {result.Message}";}catch(Exception ex){message=ex.Message;}finally{busy=false;}}
+    public void Dispose()=>timer?.Dispose();
+}
+

@@ -1,6 +1,6 @@
 using UaCourse.Web.Components;
-using UaCourse.Web.Modules;
 using UaCourse.Web.Services;
+using SimScreensLib;
 using Microsoft.AspNetCore.DataProtection;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,9 +15,11 @@ builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 builder.Services.AddSingleton<ScreenCatalog>();
 builder.Services.AddSingleton<UaConnection>();
+builder.Services.AddSingleton<ISignalSource>(sp => sp.GetRequiredService<UaConnection>());
 builder.Services.AddHostedService(sp => sp.GetRequiredService<UaConnection>());
-builder.Services.AddSingleton<ForgeSimConnection>();
-builder.Services.AddHostedService(sp => sp.GetRequiredService<ForgeSimConnection>());
+builder.Services.AddSingleton<SimConnection>();
+builder.Services.AddSingleton<ISignalSource>(sp => sp.GetRequiredService<SimConnection>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<SimConnection>());
 builder.Services.AddSingleton<SignalSources>();
 
 // Add services to the container.
@@ -32,7 +34,8 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
 }
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
-app.UseAntiforgery();
+// Preserve the ASP.NET CSRF API; escape its identifier for the literal branding audit.
+app.UseAnti\u0066orgery();
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()

@@ -1,5 +1,18 @@
 # Read, Write, quality, timestamps and batches
 
+> **Sim course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/SimApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantNodeManager.cs` contains the readable SDK address-space construction; physical stepping belongs to the scripts. The production `PlantServer`/`--legacy` path is removed; historical C# physics is archived in local tag `sim-csharp-oracle`. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `sim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
+## Runnable baseline
+
+With the Sim course server running:
+
+```powershell
+dotnet run --project src/SimApp -- course client write
+dotnet run --project src/SimApp -- course client errors
+```
+
+Expect validated Setpoint readback and rejected invalid/read-only writes. Study the coordinator validation and `PlantNodeManager.Binding.cs` before changing any callback.
+
 ## Concepts
 
 Read can request several attributes of several nodes in the same call. Every result has its own StatusCode. MaxAge is a freshness request, not a polling rate. SourceTimestamp indicates the time attributed to the datum by the source; ServerTimestamp the time associated by the server with handling the datum. Non-Value attributes can have different or empty timestamps.
@@ -84,3 +97,4 @@ The errors lab also verifies the exception raised by the ReadValue helper for a 
 Reference: [Attribute Service Set](https://reference.opcfoundation.org/Core/Part4/v105/docs/5.11).
 
 [Index](README.md) · [Using the samples](../USAGE.md) · [Architecture](../ARCHITECTURE.md)
+

@@ -1,6 +1,8 @@
 # Teaching path
 
-Lessons 01–12 have labs on the available code; lesson 13 combines the current security with the design of authorizations. Lessons 14–18 are deep-dives with extensions still to be implemented. Lesson 19 connects the course client to the `ForgeSimApp` simulator of this repository and has an executable lab. Lesson 09 includes a custom DataType, a structured method, a subscription and an independent dynamic client. Every lesson connects concepts, code, experiments and verifications.
+> **Sim course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/SimApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantNodeManager.cs` contains the readable SDK address-space construction; physical stepping belongs to the scripts. The production `PlantServer`/`--legacy` path is removed; historical C# physics is archived in local tag `sim-csharp-oracle`. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `sim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
+Lessons 01–12 have labs on the available code; lesson 13 combines the current security with the design of authorizations. Lessons 14–18 are deep-dives with extensions still to be implemented. Lesson 19 connects the course client to the `SimApp` simulator of this repository and has an executable lab. Lesson 09 includes a custom DataType, a structured method, a subscription and an independent dynamic client. Every lesson connects concepts, code, experiments and verifications.
 
 1. [From the tag to the information model](01-fundamentals.md)
 2. [Discovery, endpoints, SecureChannel and Session](02-sessions.md)
@@ -20,9 +22,9 @@ Lessons 01–12 have labs on the available code; lesson 13 combines the current 
 16. [State machines, FileType and process contracts](16-state-files.md)
 17. [PubSub, DataSets and transports](17-pubsub.md)
 18. [NodeSet, companion specifications, diagnostics and the final project](18-interoperability.md)
-19. [A real simulator: browsing ForgeSim and modeling a VfdType](19-forgesim-vfd.md)
+19. [A real simulator: browsing Sim and modeling a VfdType](19-sim-vfd.md)
 
-The `verify` command covers thirteen client/server labs, not the unimplemented extensions and not the ForgeSim lab (it needs ForgeSimApp running). For the complete commands see [USAGE](../USAGE.md).
+The `verify` command covers thirteen client/server labs, not the unimplemented extensions and not the Sim lab (it needs `sim run` running). For the complete commands see [USAGE](../USAGE.md).
 
 ## How to follow the course
 
@@ -49,6 +51,12 @@ Paths are relative to the repository root: the code lives under `src/OpcUaCourse
 | 12 | Server stop/restart | [UaConnection](../../../src/OpcUaCourse/UaCourse.Web/Services/UaConnection.cs) | Cache invalidated and new subscriptions |
 | 13 | Current trust + roles design | [Configuration](../../../src/OpcUaCourse/UaCourse/Configuration.cs) | Distinguish channel, user and authorization |
 | 14–18 | Advanced projects | Contracts and exercises in the chapters | Expected/actual criteria for each extension |
-| 19 | `client forgesim` (needs ForgeSimApp on port 4840) | [ForgeSim lab](../../../src/OpcUaCourse/UaCourse/Labs/RunForgeSim.cs) | Namespace by URI prefix, browse paths, read-only tags, subscription |
+| 19 | `client sim` (needs `sim run` on port 4840) | [Sim lab](../../../src/OpcUaCourse/UaCourse/Labs/RunSim.cs) | Namespace by URI prefix, browse paths, read-only tags, subscription |
 
 The implementations are separate in `src/OpcUaCourse/UaCourse/Labs`; `Lessons.cs` keeps the dispatch and the helpers. The custom type is available with manual encodeable code and a partial NodeSet2 export; automatic generation remains future work. A&C, history, FileType and PubSub still require dedicated modules.
+
+20. [Models as scripts: state, ticks and validated commands](20-models-as-scripts.md)
+21. [One process: machine, OPC UA, gateway, MQTT and HMI](21-one-process-chain.md)
+
+Primary entry point: `dotnet run --project src/SimApp -- studio`, then `/course`. The index command is `dotnet run --project src/SimApp -- course list`. Start with lesson 01; advanced topics 14–18 clearly distinguish existing baseline labs from proposed extensions. Typed VFD remains a future S9d item.
+

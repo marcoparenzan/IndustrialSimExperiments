@@ -1,5 +1,18 @@
 # Variant, arrays, ExtensionObject and standard structures
 
+> **Sim course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/SimApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantNodeManager.cs` contains the readable SDK address-space construction; physical stepping belongs to the scripts. The production `PlantServer`/`--legacy` path is removed; historical C# physics is archived in local tag `sim-csharp-oracle`. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `sim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
+## Runnable baseline
+
+With the Sim course server running:
+
+```powershell
+dotnet run --project src/SimApp -- course client types
+dotnet run --project src/SimApp -- course client ranges
+```
+
+Expect the standard Range structure, the Profile array and a rejected out-of-bounds IndexRange. Profile and BatchRecipe remain UA read-only; internal script/coordinator write support does not widen the UA access contract.
+
 ## Concepts
 
 Variant carries UA built-in types, scalars and arrays. ValueRank describes whether a value is a scalar or an array and how many dimensions it has. ExtensionObject encapsulates a structure with its encoding identifier and either an encoded or an already decoded representation. Not every ExtensionObject can be cast right away to a known C# class.
@@ -92,3 +105,4 @@ The client receives an unknown ExtensionObject. Can it replace it with a JSON st
 References: [ExtensionObject, Part 6](https://reference.opcfoundation.org/Core/Part6/v105/docs/5.2.2.15), [DataTypes, Part 3](https://reference.opcfoundation.org/Core/Part3/).
 
 [Index](README.md) · [Using the samples](../USAGE.md) · [Architecture](../ARCHITECTURE.md)
+

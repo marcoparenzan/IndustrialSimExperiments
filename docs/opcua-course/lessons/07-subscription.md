@@ -1,5 +1,17 @@
 # Subscriptions, MonitoredItems, Publish and deadband
 
+> **Sim course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/SimApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantNodeManager.cs` contains the readable SDK address-space construction; physical stepping belongs to the scripts. The production `PlantServer`/`--legacy` path is removed; historical C# physics is archived in local tag `sim-csharp-oracle`. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `sim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
+## Runnable baseline
+
+With the Sim course server running:
+
+```powershell
+dotnet run --project src/SimApp -- course client subscribe
+```
+
+Expect a created MonitoredItem and a notification before the ten-second timeout. A notification count is not the simulation tick count. The provider publishes coordinator snapshots rather than asking a script engine to run from a UA callback.
+
 ## Concepts
 
 SamplingInterval concerns the measurement or sampling of the node; PublishingInterval the pace of the Publish responses. QueueSize limits the pending notifications per item. DiscardOldest decides which sample to sacrifice when the queue is full. The server can revise the requested parameters. The SDK client keeps Publish requests outstanding to receive notifications.
@@ -85,3 +97,4 @@ You want to display a live level and archive every measurement for audit. Can a 
 References: [MonitoredItem Services](https://reference.opcfoundation.org/Core/Part4/v105/docs/5.13), [Subscription Services](https://reference.opcfoundation.org/Core/Part4/v105/docs/5.14).
 
 [Index](README.md) · [Using the samples](../USAGE.md) · [Architecture](../ARCHITECTURE.md)
+

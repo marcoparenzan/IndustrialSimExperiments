@@ -1,5 +1,15 @@
 # State machines, FileType and process contracts
 
+> **Sim course path (S9c).** Run from the repository root with the .NET 11 SDK. Start `dotnet run --project src/SimApp -- course server` in a separate terminal for the client labs below. The default server uses `CourseModelProvider` → `PlantNodeManager.Binding` → `CoursePlantCoordinator` → `ops/machines/reactor/machine.m` and `ops/machines/water/machine.m`. `PlantNodeManager.cs` contains the readable SDK address-space construction; physical stepping belongs to the scripts. The production `PlantServer`/`--legacy` path is removed; historical C# physics is archived in local tag `sim-csharp-oracle`. UI examples using `UaCourse.Web` are optional retained legacy-web exercises; the Studio Course area `/course` and numeric lesson routes (for example `/course/20`) are available. Its Run action accepts the fixed thirteen labs plus `sim`, never arbitrary shell commands. See [usage](../USAGE.md) for process/port setup and the finite command list.
+
+## Runnable baseline (not FileType support)
+
+```powershell
+dotnet run --project src/SimApp -- course client method-errors
+```
+
+With the course server running, inspect Start's precondition and unchanged state after a rejected recipe. This demonstrates the process contract that a future StateMachineType/FileType design must preserve. No FileType nodes or file-transfer CLI lab are implemented.
+
 ## Concepts
 
 Design deep-dive. StateMachineType makes states and transitions explicit; CurrentState and LastTransition are navigable data. FileType exposes Open/Read/Write/Close with a handle, Size and permissions. These contracts avoid invented methods and blobs without shared semantics.
@@ -83,3 +93,4 @@ The client drops after half of the file. The current recipe must stay active and
 References: [Information Model, Part 5](https://reference.opcfoundation.org/Core/Part5/), [File Transfer, Part 20](https://reference.opcfoundation.org/Core/Part20/).
 
 [Index](README.md) · [Using the samples](../USAGE.md) · [Architecture](../ARCHITECTURE.md)
+
