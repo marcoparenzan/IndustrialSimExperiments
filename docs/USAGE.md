@@ -5,7 +5,7 @@
 Requirements:
 
 - **.NET 11 SDK** (developed with `11.0.100-rc.3`). Every project targets `net11.0` only.
-- **A NuGet source with `MatSharp.Interpreter 0.1.1-net11-preview.3`.** The package is not on nuget.org: it comes from the local feed configured in [NuGet.config](../NuGet.config) (`D:\Dev\NuGetLocalFeed`). Without it, `SimScriptingLib` does not restore.
+- **A NuGet source with `MatSharp.Interpreter 0.1.1-net11-preview.10`.** The package is not on nuget.org: it comes from the local feed configured in [NuGet.config](../NuGet.config) (`D:\Dev\NuGetLocalFeed`). Without it, `SimScriptingLib` does not restore.
 - Windows (the commands below were run on Windows 11; nothing in the code is Windows-only, but nothing else was tried).
 - Optional: the Tailwind standalone CLI used by the shared Sim theme. The single expected location is `ops/tools/tailwindcss.exe`; the reusable target is `Directory.Build.targets`. Without it the build succeeds with a warning and does not generate CSS; supply the executable before running the UI.
 
@@ -95,7 +95,7 @@ To read the same tags from a console client instead: `dotnet run --project src/S
 
 | Symptom | Check |
 |---|---|
-| `NU1103` for `MatSharp.Interpreter` | The local feed in `NuGet.config` must contain `0.1.1-net11-preview.3` |
+| `NU1103` for `MatSharp.Interpreter` | The local feed in `NuGet.config` must contain `0.1.1-net11-preview.10` |
 | Port 4840 or 4841 already in use | Another sim run or course server is running |
 | A remote-command endpoint refuses to start | Command mode accepts loopback endpoints only; use `localhost` or `127.0.0.1` |
 | The console dashboard hangs | It needs an interactive terminal; disable it with `--protocols OpcUa --protocols Mqtt` |

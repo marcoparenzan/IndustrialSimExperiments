@@ -7,8 +7,8 @@ using Xunit;
 namespace SimAppTests;
 public class StudioTests
 {
-    internal static string Root => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..", "..", "2026", "IoTHub", "IndustrialSimExperiments", "ops"));
-    internal static StudioRuntime Runtime() => new(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?> { ["Ops:Root"] = Environment.GetEnvironmentVariable("SIM_TEST_OPS") ?? "D:/Dev/2026/IoTHub/IndustrialSimExperiments/ops" }).Build());
+    internal static string Root => StudioRuntime.ResolveRoot(Environment.GetEnvironmentVariable("SIM_TEST_OPS"));
+    internal static StudioRuntime Runtime() => new(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?> { ["Ops:Root"] = Root }).Build());
     [Fact] public async Task DefaultsAreSafeAndSelectionResets()
     {
         await using var runtime = Runtime();

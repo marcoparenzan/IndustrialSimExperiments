@@ -10,6 +10,23 @@ Current behavior is in [README](../README.md), [usage](../USAGE.md), [architectu
 - C# device implementations and legacy course physics removed after script assertions, golden traces and compatibility gates. The final models-containing commit remains in local `sim-csharp-oracle`; generation from that oracle is archived.
 - Script-only benchmark/check-golden tooling and frozen test-only course oracle. No production rollback engine or `ConveyorCs` alias.
 
+## Agreed direction (2026-12-17)
+
+Courses, robustness and reuse, in this order. Nothing below is implemented.
+
+1. **Script limits** (robustness). Read from the MatSharp sources: the interpreter has no process, network or file
+   writing builtins; a script can read environment variables (`getenv`), change the process folder (`cd`) and load other
+   `.m` files (`run`, `addpath`). Add to MatSharp an option that turns these off and confines the search path to `ops/`,
+   plus a time budget for each call. Needs a new MatSharp package version. Memory limits are a separate question.
+2. **Scenario editor** (courses). The scripts have seven anomaly flags (under and over voltage, frequency drift, phase
+   loss, load jam, bearing wear, ground fault) that no host code sets. Add timed fault events: a scenario file, a command
+   to switch a flag, a page to edit and replay, recorded so a lesson gives the same result twice.
+3. **VFD ObjectType** in OPC UA (courses, lesson 19), then the recipe editor, event panel and reconnect of
+   `UaCourse.Web` in the studio, so that application can be retired.
+4. **Sign-in** for the studio and MQTT (robustness), before any use beyond the local computer.
+5. **OntlyIndustrial** (reuse). Its `behavior.py` is a small kinematic model of a conveyor with motors and packages.
+   Study feeding it from Sim over MQTT instead: it needs a mapping of package and motor ids, and Sim has no trucks.
+
 ## Next design work — not implemented
 
 1. **Interpreter sandbox:** restricted file/network access, cancellation/resource budgets and isolation. Current scripts execute with process privileges; loopback guards are not a sandbox or authentication.

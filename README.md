@@ -4,7 +4,7 @@ Sim is a .NET 11 application that hosts industrial machine simulations, local HM
 
 ## Build and run
 
-Requirements: .NET 11 SDK, the configured local NuGet feed containing `MatSharp.Interpreter 0.1.1-net11-preview.3`, and the untracked Tailwind executable at `ops/tools/tailwindcss.exe` for UI CSS generation. No npm is required.
+Requirements: .NET 11 SDK, the configured local NuGet feed containing `MatSharp.Interpreter 0.1.1-net11-preview.10`, and the untracked Tailwind executable at `ops/tools/tailwindcss.exe` for UI CSS generation. No npm is required.
 
 ```powershell
 dotnet build src/IndustrialSim.slnx -c Release
