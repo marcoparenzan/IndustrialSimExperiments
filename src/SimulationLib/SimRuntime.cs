@@ -36,7 +36,7 @@ public static class SimRuntime
                 configuration.GetValue("Protocols:Console:RefreshIntervalMs", 200))),
         ];
         bool commandsEnabled = configuration.GetValue("Commands:Enabled", false);
-        return new SimulationHost(
+        var host = new SimulationHost(
             registry,
             adapters,
             enabledProtocols,
@@ -44,6 +44,19 @@ public static class SimRuntime
             configuration.GetValue("Simulation:StepSeconds", 0.01),
             configuration.GetValue("Simulation:SpeedFactor", 1.0),
             commandsEnabled ? ["OpcUa", "Mqtt"] : []);
+        if (configuration["Simulation:Scenario"] is { Length: > 0 } scenario)
+            host.Scenario = Scenario.Load(ScenarioPath(scenario, opsRoot, host.SelectedMachine));
+        return host;
+    }
+
+    /// <summary>A file that exists, or the scenario of that name shipped for the machine.</summary>
+    private static string ScenarioPath(string nameOrFile, string opsRoot, string machine)
+    {
+        if (File.Exists(nameOrFile)) return Path.GetFullPath(nameOrFile);
+        string shipped = Path.Combine(opsRoot, "scenarios", machine.ToLowerInvariant(), nameOrFile + ".json");
+        return File.Exists(shipped)
+            ? shipped
+            : throw new FileNotFoundException($"No scenario '{nameOrFile}': give a file, or a name from ops/scenarios.");
     }
 }
 

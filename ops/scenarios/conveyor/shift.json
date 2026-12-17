@@ -1,0 +1,17 @@
+{
+  "name": "A shift with random faults",
+  "description": "Ten minutes of production; faults drawn from a fixed seed, so every run is the same.",
+  "random": {
+    "seed": 1,
+    "durationSeconds": 600,
+    "meanSecondsBetween": 60,
+    "faultSeconds": 8,
+    "faults": [
+      { "at": 0, "command": "FaultUnderVoltage", "arguments": { "severity": 0.5 } },
+      { "at": 0, "command": "FaultUnderVoltage", "arguments": { "severity": 1 } },
+      { "at": 0, "command": "FaultLoadJam", "arguments": { "segment": 0, "severity": 1 } },
+      { "at": 0, "command": "FaultBearingWear", "arguments": { "segment": 0, "severity": 1 } },
+      { "at": 0, "command": "FaultPhaseLoss", "arguments": { "segment": 0, "severity": 1 } }
+    ]
+  }
+}

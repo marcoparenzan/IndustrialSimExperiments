@@ -23,6 +23,12 @@ CoursePlantCoordinator composes Reactor and Water on one 500 ms clock and queue.
 
 C# device libraries and the legacy PlantServer timer are removed. A **test-only frozen source fixture** contains the historical course Update oracle: three 800-tick scenarios compare every signal at 1e-10 and nine mutants are detected. Conveyor checks keep three historical CSV goldens with original abs1e-12/rel1e-6 tolerances. Converted script tests retain thermal, braking and regeneration checks.
 
+## Scenarios
+
+Faults are commands of the conveyor script, so scenarios, OPC UA, MQTT and the studio use one path, with the same range
+checks. `SimHostLib.ScenarioPlayer` checks the whole file against the machine before the run and applies each event on
+the simulation thread before the step in which it is due.
+
 ## Protocol hosting and security
 
 IOpcUaModelProvider identifies namespaces by URI, not by numeric index. Generic and course servers share the library but use independent configurations: simulator None on localhost:4840, course Basic256Sha256 SignAndEncrypt on localhost:4841. Combined hosting is deliberately dropped; typed VfdType is deferred to S9d.

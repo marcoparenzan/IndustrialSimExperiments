@@ -1,0 +1,11 @@
+{
+  "name": "Bearing wear",
+  "description": "Friction grows slowly in the motor of segment 0: current rises and speed falls, without a trip.",
+  "events": [
+    { "at": 20, "command": "FaultBearingWear", "arguments": { "segment": 0, "severity": 0.2 } },
+    { "at": 40, "command": "FaultBearingWear", "arguments": { "segment": 0, "severity": 0.4 } },
+    { "at": 60, "command": "FaultBearingWear", "arguments": { "segment": 0, "severity": 0.6 } },
+    { "at": 80, "command": "FaultBearingWear", "arguments": { "segment": 0, "severity": 0.8 } },
+    { "at": 100, "command": "FaultBearingWear", "arguments": { "segment": 0, "severity": 1 } }
+  ]
+}

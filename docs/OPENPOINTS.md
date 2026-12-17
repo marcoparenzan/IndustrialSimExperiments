@@ -8,7 +8,11 @@ See [roadmap](ROADMAP.md) for future work and [course open points](opcua-course/
 - Scripts are restricted by the interpreter (no environment, current folder, file loading or `exit`; 2 s for each call), not isolated: memory is not limited and they run in this process. Files and network-client controls have loopback guards, not authentication or production access control. Any trusted local process can still misuse anonymous demo endpoints.
 - Simulator OPC UA is deliberately None; course OPC UA is independently SignAndEncrypt. MQTT is unauthenticated. Production networking requires a separate design.
 - Numeric protection/DC-link constants are simulation assumptions, not validated hardware calibration. Low-frequency motor start-up, reverse/stall prevention/fan failure and THD remain model work.
-- Script anomaly branches are tested; a general scenario/scheduling API and GUI are not implemented.
+- Scenarios exist for the conveyor only, with no graphical editor (edit the JSON in Files).
+- Model limits seen with the scenarios: a jam stalls the motor without a trip; after `Stop` the motor creeps (about
+  25 rpm) and keeps drawing about 17 A; frequency drift changes only the supply frequency tag.
+- In the studio the simulation runs slower than real time (about 0.75x observed on Windows): scenario times are
+  simulation seconds.
 - Reload resets state to t=0; no keep-state hot reload.
 - UaCourse.Web is retained for structured-recipe editing, live event feed and connection recovery. Studio's Course Run output is not all of those capabilities. DynamicClient remains an independent compatibility diagnostic.
 

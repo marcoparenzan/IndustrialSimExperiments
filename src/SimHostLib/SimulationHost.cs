@@ -18,6 +18,8 @@ public sealed class SimulationHost : ICommandDispatcher, IAsyncDisposable
     private CancellationTokenSource? runCancellation;
     private Task? loop;
     private IMachineModule? machine;
+    private Scenario? scenario;
+    private ScenarioPlayer? player;
     private TagSnapshot snapshot = TagSnapshot.Empty;
     private volatile SimulationHostState state;
 
@@ -51,6 +53,24 @@ public sealed class SimulationHost : ICommandDispatcher, IAsyncDisposable
     public string? LastError { get; private set; }
     public event EventHandler? Changed;
 
+    /// <summary>The scenario played from t=0 of the machine. Set it while the host is stopped; the machine restarts.</summary>
+    public Scenario? Scenario
+    {
+        get => scenario;
+        set
+        {
+            if (State != SimulationHostState.Stopped)
+                throw new InvalidOperationException("A scenario can only be chosen while the host is stopped.");
+            DisposeMachine();
+            scenario = value;
+            Volatile.Write(ref snapshot, TagSnapshot.Empty);
+            OnChanged();
+        }
+    }
+
+    /// <summary>The events of the current scenario already applied, with what the machine answered.</summary>
+    public IReadOnlyList<ScenarioStepResult> ScenarioLog => player?.Log ?? [];
+
     public async Task SelectAsync(string name)
     {
         await lifecycle.WaitAsync();
@@ -72,7 +92,11 @@ public sealed class SimulationHost : ICommandDispatcher, IAsyncDisposable
         try
         {
             if (State != SimulationHostState.Stopped) throw new InvalidOperationException("The simulation host is not stopped.");
-            machine ??= registry.Create(SelectedMachine);
+            if (machine is null)
+            {
+                machine = registry.Create(SelectedMachine);
+                player = scenario is null ? null : new ScenarioPlayer(scenario, machine);
+            }
             Commands = machine is ICommandableMachine commandable ? commandable.Commands.ToArray() : [];
             LastError = null;
             foreach (IProtocolAdapter adapter in adapters)
@@ -169,6 +193,7 @@ public sealed class SimulationHost : ICommandDispatcher, IAsyncDisposable
                     }
                     finally { operation.Dispose(); }
                 }
+                player?.ApplyDue(machine!.SimulationTime);
                 machine!.Step(stepSeconds);
                 if (machine is ScriptedMachine { Status: ScriptedMachineStatus.Faulted } scripted)
                     throw new InvalidOperationException(scripted.Error ?? "The scripted machine faulted.");
@@ -215,6 +240,7 @@ public sealed class SimulationHost : ICommandDispatcher, IAsyncDisposable
     {
         if (machine is IDisposable disposable) disposable.Dispose();
         machine = null;
+        player = null;
     }
 
     private void OnChanged() => Changed?.Invoke(this, EventArgs.Empty);

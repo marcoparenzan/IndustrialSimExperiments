@@ -13,7 +13,7 @@ function component = conveyor_component(options)
     state = conveyor_initial_state(settings);
     phases = {'spawn', 'supply', 'vfd.control', 'motor', 'vfd.protection', 'move'};
     tags = conveyor_tags(settings);
-    commands = conveyor_commands();
+    commands = conveyor_commands(settings);
     component = struct( ...
         'name', 'Conveyor', ...
         'settings', settings, ...
@@ -37,6 +37,7 @@ function state = conveyor_initial_state(settings)
     state.packageCount = 0.0;
     state.packagePositions = zeros(1, 0);
     state.packageMasses = zeros(1, 0);
+    state.activeFaults = '';
     state.segments = cell(1, settings.segmentCount);
     segmentLengthMeters = settings.lengthMeters / settings.segmentCount;
     for segmentIndex = 1:settings.segmentCount
@@ -211,7 +212,8 @@ function tags = conveyor_tags(settings)
         conveyor_tag('Packages.Positions', 'double[]', 'm', 0.0, settings.lengthMeters, 'read', 'state.packagePositions', 'Package positions'), ...
         conveyor_tag('Packages.Masses', 'double[]', 'kg', 0.5, 20.0, 'read', 'state.packageMasses', 'Package masses'), ...
         conveyor_tag('Machine.Running', 'logical', '', [], [], 'read', 'state.sim.running', 'Machine run latch'), ...
-        conveyor_tag('Machine.ActiveTrip', 'char', '', [], [], 'read', 'state.sim.activeTrip', 'First latched trip') ...
+        conveyor_tag('Machine.ActiveTrip', 'char', '', [], [], 'read', 'state.sim.activeTrip', 'First latched trip'), ...
+        conveyor_tag('Faults.Active', 'char', '', [], [], 'read', 'state.activeFaults', 'Injected faults') ...
     };
     for segmentIndex = 1:settings.segmentCount
         pathRoot = sprintf('Segments.Segment%d', segmentIndex - 1);
@@ -245,14 +247,122 @@ function tags = conveyor_tags(settings)
     end
 end
 
-function commands = conveyor_commands()
+function commands = conveyor_commands(settings)
     setTargetInputs = {conveyor_argument('hertz', 'double', 0.0, 50.0, 'Target frequency for every drive', 'Hz')};
     commands = { ...
         conveyor_command('Start', 'Start with the configured target frequency', {}, @conveyor_start), ...
         conveyor_command('Stop', 'Ramp every drive to zero', {}, @conveyor_stop), ...
         conveyor_command('SetTargetFrequency', 'Set every drive target frequency', setTargetInputs, @conveyor_set_target_frequency), ...
-        conveyor_command('ResetFault', 'Clear the machine trip latch', {}, @conveyor_reset_fault) ...
+        conveyor_command('ResetFault', 'Clear the machine trip latch', {}, @conveyor_reset_fault), ...
+        conveyor_command('FaultUnderVoltage', 'Supply voltage drops: 0.5 is a sag, 1 trips the drives', ...
+            {conveyor_severity()}, @conveyor_fault_under_voltage), ...
+        conveyor_command('FaultOverVoltage', 'Supply voltage rises', {conveyor_severity()}, @conveyor_fault_over_voltage), ...
+        conveyor_command('FaultFrequencyDrift', 'Grid frequency falls by up to 2 Hz', ...
+            {conveyor_severity()}, @conveyor_fault_frequency_drift), ...
+        conveyor_command('FaultGroundFault', 'Ground fault on one drive', ...
+            {conveyor_segment(settings), conveyor_severity()}, @conveyor_fault_ground), ...
+        conveyor_command('FaultPhaseLoss', 'One motor phase is lost', ...
+            {conveyor_segment(settings), conveyor_severity()}, @conveyor_fault_phase_loss), ...
+        conveyor_command('FaultLoadJam', 'Something blocks one belt segment', ...
+            {conveyor_segment(settings), conveyor_severity()}, @conveyor_fault_load_jam), ...
+        conveyor_command('FaultBearingWear', 'Extra friction in one motor', ...
+            {conveyor_segment(settings), conveyor_severity()}, @conveyor_fault_bearing_wear), ...
+        conveyor_command('ClearFaults', 'Remove every injected fault (a latched trip stays)', {}, @conveyor_clear_faults) ...
     };
+end
+
+% Faults. A severity of 0 removes the fault.
+function input = conveyor_severity()
+    input = conveyor_argument('severity', 'double', 0.0, 1.0, 'From 0 (none) to 1 (full)', '');
+end
+
+function input = conveyor_segment(settings)
+    input = conveyor_argument('segment', 'double', 0.0, settings.segmentCount - 1.0, 'Belt segment, from 0', '');
+end
+
+function state = conveyor_fault_under_voltage(state, arguments)
+    state.supply.settings.underVoltagePU = 1.0 - 0.5 * arguments.severity;
+    state.supply.state.anomalies.underVoltage = arguments.severity > 0.0;
+    state = conveyor_update_faults(state);
+end
+
+function state = conveyor_fault_over_voltage(state, arguments)
+    state.supply.settings.overVoltagePU = 1.0 + 0.25 * arguments.severity;
+    state.supply.state.anomalies.overVoltage = arguments.severity > 0.0;
+    state = conveyor_update_faults(state);
+end
+
+function state = conveyor_fault_frequency_drift(state, arguments)
+    state.supply.settings.frequencyDriftHz = -2.0 * arguments.severity;
+    state.supply.state.anomalies.frequencyDrift = arguments.severity > 0.0;
+    state = conveyor_update_faults(state);
+end
+
+function state = conveyor_fault_ground(state, arguments)
+    index = floor(arguments.segment) + 1.0;
+    segment = state.segments{index};
+    segment.vfd.state.anomalies.groundFault = arguments.severity > 0.0;
+    state.segments{index} = segment;
+    state = conveyor_update_faults(state);
+end
+
+function state = conveyor_fault_phase_loss(state, arguments)
+    index = floor(arguments.segment) + 1.0;
+    segment = state.segments{index};
+    segment.vfd.state.anomalies.phaseLoss = arguments.severity > 0.0;
+    segment.motor.state.anomalies.phaseLoss = arguments.severity > 0.0;
+    state.segments{index} = segment;
+    state = conveyor_update_faults(state);
+end
+
+function state = conveyor_fault_load_jam(state, arguments)
+    index = floor(arguments.segment) + 1.0;
+    segment = state.segments{index};
+    segment.motor.settings.jamExtraTorqueNm = 80.0 * arguments.severity;
+    segment.motor.state.anomalies.loadJam = arguments.severity > 0.0;
+    state.segments{index} = segment;
+    state = conveyor_update_faults(state);
+end
+
+function state = conveyor_fault_bearing_wear(state, arguments)
+    index = floor(arguments.segment) + 1.0;
+    segment = state.segments{index};
+    segment.motor.settings.bearingExtraTorqueNm = 5.0 * arguments.severity;
+    segment.motor.state.anomalies.bearingWear = arguments.severity > 0.0;
+    state.segments{index} = segment;
+    state = conveyor_update_faults(state);
+end
+
+function state = conveyor_clear_faults(state, arguments)
+    state.supply.state.anomalies.underVoltage = logical(0);
+    state.supply.state.anomalies.overVoltage = logical(0);
+    state.supply.state.anomalies.frequencyDrift = logical(0);
+    for index = 1:state.settings.segmentCount
+        segment = state.segments{index};
+        segment.vfd.state.anomalies.groundFault = logical(0);
+        segment.vfd.state.anomalies.phaseLoss = logical(0);
+        segment.motor.state.anomalies.phaseLoss = logical(0);
+        segment.motor.state.anomalies.loadJam = logical(0);
+        segment.motor.state.anomalies.bearingWear = logical(0);
+        state.segments{index} = segment;
+    end
+    state = conveyor_update_faults(state);
+end
+
+function state = conveyor_update_faults(state)
+    text = '';
+    if state.supply.state.anomalies.underVoltage, text = [text 'UnderVoltage ']; end
+    if state.supply.state.anomalies.overVoltage, text = [text 'OverVoltage ']; end
+    if state.supply.state.anomalies.frequencyDrift, text = [text 'FrequencyDrift ']; end
+    for index = 1:state.settings.segmentCount
+        segment = state.segments{index};
+        suffix = sprintf('@%d ', index - 1);
+        if segment.vfd.state.anomalies.groundFault, text = [text 'GroundFault' suffix]; end
+        if segment.vfd.state.anomalies.phaseLoss, text = [text 'PhaseLoss' suffix]; end
+        if segment.motor.state.anomalies.loadJam, text = [text 'LoadJam' suffix]; end
+        if segment.motor.state.anomalies.bearingWear, text = [text 'BearingWear' suffix]; end
+    end
+    state.activeFaults = strtrim(text);
 end
 
 function descriptor = conveyor_tag(path, dataType, unit, minimum, maximum, access, source, description)

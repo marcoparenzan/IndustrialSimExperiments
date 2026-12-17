@@ -177,7 +177,7 @@ function [vfd, tripRequest] = vfd_protection_phase(vfd, sim, dt)
         tripRequest = 'OverTemp';
     end
     if isempty(tripRequest) && state.anomalies.phaseLoss && ...
-            mod(sim.time, settings.phaseLossCheckPeriodSeconds) < settings.phaseLossWindowSeconds
+            mod(sim.time + 1.0e-6, settings.phaseLossCheckPeriodSeconds) < settings.phaseLossWindowSeconds
         tripRequest = 'PhaseLoss';
     end
     outputs.faultRelay = ~isempty(sim.activeTrip) || ~isempty(tripRequest);

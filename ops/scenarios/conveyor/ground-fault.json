@@ -1,0 +1,10 @@
+{
+  "name": "Ground fault and reset",
+  "description": "A reset with the fault still there trips again; after the repair it works.",
+  "events": [
+    { "at": 10, "command": "FaultGroundFault", "arguments": { "segment": 0, "severity": 1 } },
+    { "at": 13, "command": "ResetFault" },
+    { "at": 16, "command": "FaultGroundFault", "arguments": { "segment": 0, "severity": 0 } },
+    { "at": 18, "command": "ResetFault" }
+  ]
+}

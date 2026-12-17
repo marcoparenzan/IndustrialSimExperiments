@@ -52,6 +52,24 @@ public sealed class StudioRuntime : ISignalSource, IAsyncDisposable
             (OpcUa ? new[] { "OpcUa" } : []).Concat(Mqtt ? ["Mqtt"] : []), machine,
             commandProtocols: (OpcUaAllowCommands ? new[] { "OpcUa" } : []).Concat(MqttAllowCommands ? ["Mqtt"] : []));
     }
+    public string ScenarioFolder => Path.Combine(OpsRoot, "scenarios", Host.SelectedMachine.ToLowerInvariant());
+
+    /// <summary>The scenario files of the selected machine, by name without extension.</summary>
+    public IReadOnlyList<string> ScenarioFiles => Directory.Exists(ScenarioFolder)
+        ? Directory.GetFiles(ScenarioFolder, "*.json").Select(f => Path.GetFileNameWithoutExtension(f)).Order().ToArray()
+        : [];
+
+    /// <summary>Restarts the machine from t=0 with the scenario; null for no scenario.</summary>
+    public async Task PlayAsync(string? name)
+    {
+        Scenario? scenario = name is null ? null : ScenarioFiles.Contains(name)
+            ? Scenario.Load(Path.Combine(ScenarioFolder, name + ".json"))
+            : throw new InvalidOperationException($"Unknown scenario '{name}'.");
+        await Host.StopAsync();
+        Host.Scenario = scenario;
+        await Host.StartAsync();
+    }
+
     public async Task ApplyAsync(string selected)
     {
         if (Host.State != SimulationHostState.Stopped) throw new InvalidOperationException("Stop before changing machine or protocols.");

@@ -1,0 +1,8 @@
+{
+  "name": "Load jam",
+  "description": "Segment 0 is blocked: the motor stalls and packages stop. The drive has no stall protection, so it does not trip.",
+  "events": [
+    { "at": 15, "command": "FaultLoadJam", "arguments": { "segment": 0, "severity": 1 } },
+    { "at": 25, "command": "FaultLoadJam", "arguments": { "segment": 0, "severity": 0 } }
+  ]
+}

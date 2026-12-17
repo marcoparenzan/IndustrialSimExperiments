@@ -1,0 +1,96 @@
+@page "/scenarios"
+@implements IDisposable
+@using SimApp.Services
+@using SimHostLib
+@using IndustrialSimLib
+@inject StudioRuntime Runtime
+@inject IConfiguration Configuration
+@inject IHttpContextAccessor Accessor
+<PageTitle>Scenarios · Sim</PageTitle>
+<h1 class="mb-4 text-3xl font-bold">Scenarios</h1>
+<p>State: @Runtime.Host.State · Simulation time: @Runtime.Host.Snapshot.SimulationTime.ToString("F1") s · Trip: <strong>@Tag("Machine.ActiveTrip", "none")</strong> · Faults: <strong>@Tag("Faults.Active", "none")</strong></p>
+@if (!allowed)
+{
+    <p role="alert">Scenarios and faults are available only from this computer.</p>
+}
+else
+{
+    <section class="my-4 flex flex-wrap gap-3">
+        <select class="rounded bg-slate-800 p-3" @bind="selected">
+            <option value="">(no scenario)</option>
+            @foreach (var name in Runtime.ScenarioFiles) { <option value="@name">@name</option> }
+        </select>
+        <button @onclick="Play">Restart from t=0</button>
+        <button disabled="@(!Runtime.Connected)" @onclick="Stop">Stop</button>
+    </section>
+    <p class="text-slate-300">@Runtime.Host.Scenario?.Description Files: @Runtime.ScenarioFolder (editable in <a href="/files">Files</a> or any editor).</p>
+
+    <h2 class="mt-6 text-xl font-bold">Inject now</h2>
+    <p class="my-2">
+        <label>Severity <input type="number" min="0" max="1" step="0.1" class="w-24 rounded bg-slate-800 p-2" @bind="severity" /></label>
+        <label class="ml-4">Segment <input type="number" min="0" step="1" class="w-24 rounded bg-slate-800 p-2" @bind="segment" /></label>
+        <span class="ml-2 text-slate-400">Severity 0 removes the fault.</span>
+    </p>
+    <div class="flex flex-wrap gap-3">
+        @foreach (var command in Runtime.Host.Commands.Where(c => c.Name.StartsWith("Fault") || c.Name is "ClearFaults" or "ResetFault"))
+        {
+            <button title="@command.Description" disabled="@(!Runtime.Connected)" @onclick="() => Send(command)">@command.Name</button>
+        }
+    </div>
+
+    @if (Runtime.Host.Scenario is { } scenario)
+    {
+        var log = Runtime.Host.ScenarioLog;
+        <h2 class="mt-6 text-xl font-bold">@scenario.Name (@log.Count of @scenario.Events.Count)</h2>
+        <table class="mt-2 w-full text-left">
+            <thead><tr><th>t (s)</th><th>Command</th><th>Outcome</th></tr></thead>
+            <tbody>
+                @for (int i = 0; i < scenario.Events.Count; i++)
+                {
+                    <tr class="@(i < log.Count ? "" : "text-slate-500")">
+                        <td>@scenario.Events[i].At.ToString("F1")</td>
+                        <td>@scenario.Events[i].ToString()</td>
+                        <td>@(i < log.Count ? log[i].Result.IsGood ? "applied" : log[i].Result.Message : "waiting")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+<p role="status">@message @Runtime.Host.LastError</p>
+@code {
+    string selected = "", message = "";
+    double severity = 1;
+    int segment;
+    bool allowed;
+    Timer? timer;
+
+    protected override void OnInitialized()
+    {
+        allowed = StudioFileService.EditingAllowed(Accessor.HttpContext, Configuration);
+        timer = new(_ => { _ = InvokeAsync(StateHasChanged); }, null, 500, 500);
+    }
+
+    string Tag(string path, string empty) =>
+        Runtime.Host.Snapshot.Values.TryGetValue(path, out var value) && value is string { Length: > 0 } text ? text : empty;
+
+    async Task Guard(Func<Task> action)
+    {
+        try { await action(); }
+        catch (Exception ex) { message = ex.Message; }
+    }
+
+    Task Play() => Guard(async () => { await Runtime.PlayAsync(selected.Length == 0 ? null : selected); message = "Started."; });
+
+    Task Stop() => Guard(() => Runtime.Host.StopAsync());
+
+    Task Send(MachineCommand command) => Guard(async () =>
+    {
+        var arguments = command.Parameters.ToDictionary(p => p.Name,
+            p => (object?)(p.Name == "segment" ? segment : severity), StringComparer.Ordinal);
+        var result = await Runtime.Host.DispatchAsync(command.Name, arguments);
+        message = result.IsGood ? $"{command.Name} sent." : $"{command.Name}: {result.Message}";
+    });
+
+    public void Dispose() => timer?.Dispose();
+}

@@ -1,4 +1,4 @@
-using SimHostLib;
+﻿using SimHostLib;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -19,6 +19,18 @@ internal sealed class SimulationWorker(
         if (commandsEnabled)
             logger.LogWarning("REMOTE COMMANDS ENABLED: OPC UA and unauthenticated MQTT commands are restricted to loopback demo endpoints.");
         await host.StartAsync(stoppingToken);
+        int reported = 0;
+        void ReportScenario()
+        {
+            foreach (ScenarioStepResult step in host.ScenarioLog.Skip(reported))
+            {
+                reported++;
+                logger.LogInformation("Scenario t={At:F1}s {Event}: {Outcome}", step.Event.At, step.Event,
+                    step.Result.IsGood ? "applied" : step.Result.Message);
+            }
+        }
+        if (host.Scenario is { } scenario)
+            logger.LogInformation("Playing scenario '{Name}': {Count} events", scenario.Name, scenario.Events.Count);
         try
         {
             while (!stoppingToken.IsCancellationRequested && host.State == SimulationHostState.Running)
@@ -28,6 +40,7 @@ internal sealed class SimulationWorker(
                     lifetime.StopApplication();
                     break;
                 }
+                ReportScenario();
                 await Task.Delay(20, stoppingToken);
             }
             if (host.State == SimulationHostState.Faulted)
@@ -40,6 +53,7 @@ internal sealed class SimulationWorker(
         finally
         {
             await host.StopAsync();
+            ReportScenario();
             logger.LogInformation("Stopped {Machine} at simulation time {Time:F2}s", host.SelectedMachine, host.Snapshot.SimulationTime);
         }
     }

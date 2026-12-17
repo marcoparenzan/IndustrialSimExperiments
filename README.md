@@ -32,6 +32,11 @@ dotnet run --no-build -c Release --project src/SimApp -- scripts benchmark ops 5
 
 The simulator uses local-demo OPC UA on 4840; the course uses a separate **SignAndEncrypt** instance on 4841. Sharing model-provider code does not weaken endpoint policies. Anonymous simulator commands remain OFF by default.
 
+## Scenarios
+
+Repeatable faults and commands for lessons: `dotnet run --project src/SimApp -- run -p OpcUa --scenario ground-fault`,
+or the **Scenarios** page of the studio. See [usage](docs/USAGE.md).
+
 ## Safety and artifacts
 
 **Machine scripts are restricted, not isolated.** The interpreter refuses them the environment, the current folder, loading other files and `exit`, and stops a call that lasts more than 2 s. Memory is not limited and this is not process isolation: do not run scripts you do not trust. Files/reload and network-client controls are guarded for loopback; remote editing requires an explicit override and is unsafe for untrusted input. Do not expose the studio to untrusted networks.

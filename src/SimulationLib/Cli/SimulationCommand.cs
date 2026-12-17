@@ -40,6 +40,7 @@ public sealed class SimulationCommand : AsyncCommand<SimulationSettings>
         var overrides = new Dictionary<string, string?>();
 
         if (settings.Machine is not null) overrides["Simulation:Machine"] = settings.Machine;
+        if (settings.Scenario is not null) overrides["Simulation:Scenario"] = settings.Scenario;
         if (settings.StepSeconds is { } stepSeconds) overrides["Simulation:StepSeconds"] = stepSeconds.ToString(CultureInfo.InvariantCulture);
         if (settings.SpeedFactor is { } speedFactor) overrides["Simulation:SpeedFactor"] = speedFactor.ToString(CultureInfo.InvariantCulture);
         if (settings.DurationSeconds is { } durationSeconds) overrides["Simulation:DurationSeconds"] = durationSeconds.ToString(CultureInfo.InvariantCulture);

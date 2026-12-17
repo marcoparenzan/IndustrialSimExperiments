@@ -50,6 +50,41 @@ Remote commands are **off by default**. `--Commands:Enabled=true` enables writab
 
 The runtime treats **Stop** as pause: a later **Start** resumes the same machine instance and simulation time. **Reload** is intentionally different: it stops, recreates the selected machine from its scripts and starts again from time zero.
 
+### Scenarios and faults
+
+A scenario is a JSON file with commands at fixed simulation times, so a lesson gives the same result twice. The
+shipped ones are in `ops/scenarios/conveyor/`:
+
+| Name | What happens |
+|---|---|
+| `voltage-sag` | a sag the drives ride through, then a dip that trips them (`UnderVoltage`) and a reset |
+| `ground-fault` | a trip; a reset with the fault still there trips again |
+| `phase-loss` | the current rises and the drive trips |
+| `load-jam` | the motor stalls and recovers; **no trip**, the drive has no stall protection |
+| `bearing-wear` | current rises in five steps while the speed falls slightly; no trip |
+| `hard-stop` | stop from full speed: the DC link rises, no trip |
+| `shift` | ten minutes with faults drawn from a seed |
+
+```powershell
+dotnet run --project src/SimApp -- run -p OpcUa --scenario ground-fault
+```
+
+`--scenario` takes a shipped name or a file path. In the studio use the **Scenarios** page: it restarts the machine at
+t=0, shows each event as it is applied and has buttons to inject a fault by hand. The files can be edited in **Files**.
+
+```json
+{ "name": "Jam", "events": [ { "at": 15, "command": "FaultLoadJam", "arguments": { "segment": 0, "severity": 1 } } ] }
+```
+
+Any command of the machine can be an event. The fault commands take `severity` from 0 (removes it) to 1, and the
+segment faults also take `segment`: `FaultUnderVoltage`, `FaultOverVoltage`, `FaultFrequencyDrift`,
+`FaultGroundFault`, `FaultPhaseLoss`, `FaultLoadJam`, `FaultBearingWear`; `ClearFaults` removes them all. A latched trip
+stays until `ResetFault`. With commands enabled the same commands are OPC UA methods and MQTT commands; the tag
+`Faults.Active` lists what is injected.
+
+`random` draws faults from a seed: see `shift.json` (`seed`, `durationSeconds`, `meanSecondsBetween`, `faultSeconds`,
+`faults`).
+
 ### The data gateway
 
 ```powershell

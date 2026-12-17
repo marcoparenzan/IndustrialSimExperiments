@@ -14,6 +14,10 @@ public sealed class SimulationSettings : CommandSettings
     [Description("Protocol adapters to enable, e.g. --protocols OpcUa --protocols Mqtt --protocols Console.")]
     public string[]? Protocols { get; init; }
 
+    [CommandOption("--scenario <NAME|FILE>")]
+    [Description("Commands and faults at fixed simulation times: a name from ops/scenarios, or a file path.")]
+    public string? Scenario { get; init; }
+
     [CommandOption("--step-seconds <SECONDS>")]
     [Description("Simulated seconds advanced per tick.")]
     public double? StepSeconds { get; init; }

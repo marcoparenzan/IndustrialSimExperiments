@@ -64,6 +64,7 @@ public sealed class StudioFileService
         Walk(Path.Combine(root, "machines", machine.ToLowerInvariant()));
         // ScriptedMachine currently loads all component folders, not a dependency manifest.
         Walk(Path.Combine(root, "components"));
+        Walk(Path.Combine(root, "scenarios", machine.ToLowerInvariant()));
         return result.OrderBy(file => file.Path, StringComparer.Ordinal).ToArray();
         void Walk(string directory)
         {

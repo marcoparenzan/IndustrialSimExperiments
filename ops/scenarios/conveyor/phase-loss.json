@@ -1,0 +1,9 @@
+{
+  "name": "Phase loss",
+  "description": "A motor phase is lost: the current jumps and the drive trips.",
+  "events": [
+    { "at": 10, "command": "FaultPhaseLoss", "arguments": { "segment": 0, "severity": 1 } },
+    { "at": 15, "command": "ClearFaults" },
+    { "at": 17, "command": "ResetFault" }
+  ]
+}

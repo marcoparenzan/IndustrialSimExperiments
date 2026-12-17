@@ -18,7 +18,7 @@ public sealed class SimulationContractsTests
             .Select(a => (string)a.ConstructorArguments[0].Value!).ToArray();
         Assert.Equal(new[]
         {
-            "-m|--machine <NAME>", "-p|--protocols <NAMES>", "--step-seconds <SECONDS>",
+            "-m|--machine <NAME>", "-p|--protocols <NAMES>", "--step-seconds <SECONDS>", "--scenario <NAME|FILE>",
             "-s|--speed-factor <FACTOR>", "-d|--duration <SECONDS>", "--opcua-endpoint <URL>",
             "--mqtt-port <PORT>", "--mqtt-topic-root <ROOT>", "--console-refresh-ms <MILLISECONDS>",
             "--Commands:Enabled|--commands-enabled <BOOL>"

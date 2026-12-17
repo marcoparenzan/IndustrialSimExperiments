@@ -16,6 +16,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="../../ops/**/*.m" Link="ops/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../ops/scenarios/**/*.json" Link="ops/scenarios/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="simulation.defaults.json" LogicalName="SimulationLib.simulation.defaults.json" />
     <Compile Remove="Tests/**/*.cs" />
   </ItemGroup>

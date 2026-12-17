@@ -1,0 +1,11 @@
+{
+  "name": "Voltage sag and dip",
+  "description": "A short sag the drives ride through, then a deep dip that trips them; the operator resets.",
+  "events": [
+    { "at": 10, "command": "FaultUnderVoltage", "arguments": { "severity": 0.5 } },
+    { "at": 13, "command": "FaultUnderVoltage", "arguments": { "severity": 0 } },
+    { "at": 20, "command": "FaultUnderVoltage", "arguments": { "severity": 1 } },
+    { "at": 23, "command": "FaultUnderVoltage", "arguments": { "severity": 0 } },
+    { "at": 26, "command": "ResetFault" }
+  ]
+}
