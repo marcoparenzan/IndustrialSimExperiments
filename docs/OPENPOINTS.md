@@ -9,8 +9,10 @@ See [roadmap](ROADMAP.md) for future work and [course open points](opcua-course/
 - Simulator OPC UA is deliberately None; course OPC UA is independently SignAndEncrypt. MQTT is unauthenticated. Production networking requires a separate design.
 - Numeric protection/DC-link constants are simulation assumptions, not validated hardware calibration. Low-frequency motor start-up, reverse/stall prevention/fan failure and THD remain model work.
 - Scenarios exist for the conveyor only, with no graphical editor (edit the JSON in Files).
-- Model limits seen with the scenarios: a jam stalls the motor without a trip; after `Stop` the motor creeps (about
-  25 rpm) and keeps drawing about 17 A; frequency drift changes only the supply frequency tag.
+- Model limits seen with the scenarios: a jam stalls the motor without a trip (it raises an alarm); frequency drift changes only the
+  supply frequency tag. The golden traces run with the output never switched off at standstill, as the old C# physics
+  did: that behaviour held the stopped motor at about 25 rpm with 17 A.
+- Alarms: thresholds fit the default load; no Confirm, shelving or history; the studio has no alarm panel.
 - In the studio the simulation runs slower than real time (about 0.75x observed on Windows): scenario times are
   simulation seconds.
 - Reload resets state to t=0; no keep-state hot reload.

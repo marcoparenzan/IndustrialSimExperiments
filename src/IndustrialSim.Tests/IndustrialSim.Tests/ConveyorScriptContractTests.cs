@@ -33,7 +33,7 @@ public sealed class ConveyorScriptContractTests
         string[] requiredTags =
         [
             "Supply.LineLineVoltage", "Supply.Frequency", "Packages.Count", "Packages.Positions", "Packages.Masses",
-            "Machine.Running", "Machine.ActiveTrip", "Faults.Active", "Segments.Segment0.Vfd.TargetFrequency",
+            "Machine.Running", "Machine.ActiveTrip", "Faults.Active", "Alarms.Active", "Segments.Segment0.Vfd.TargetFrequency",
             "Segments.Segment0.Vfd.OutputFrequency", "Segments.Segment0.Vfd.OutputVoltage",
             "Segments.Segment0.Vfd.BusVoltage", "Segments.Segment0.Vfd.BusVoltageNominal",
             "Segments.Segment0.Vfd.BrakeChopperActive", "Segments.Segment0.Vfd.BrakingPowerW",

@@ -14,6 +14,7 @@ function component = conveyor_component(options)
     phases = {'spawn', 'supply', 'vfd.control', 'motor', 'vfd.protection', 'move'};
     tags = conveyor_tags(settings);
     commands = conveyor_commands(settings);
+    alarms = conveyor_alarms(settings);
     component = struct( ...
         'name', 'Conveyor', ...
         'settings', settings, ...
@@ -24,7 +25,8 @@ function component = conveyor_component(options)
         'step', @conveyor_step, ...
         'tags', {tags}, ...
         'commands', {commands}, ...
-        'writeTag', @conveyor_write_tag);
+        'writeTag', @conveyor_write_tag, ...
+        'alarms', {alarms});
 end
 
 function state = conveyor_initial_state(settings)
@@ -38,6 +40,7 @@ function state = conveyor_initial_state(settings)
     state.packagePositions = zeros(1, 0);
     state.packageMasses = zeros(1, 0);
     state.activeFaults = '';
+    state.activeAlarms = '';
     state.segments = cell(1, settings.segmentCount);
     segmentLengthMeters = settings.lengthMeters / settings.segmentCount;
     for segmentIndex = 1:settings.segmentCount
@@ -47,6 +50,9 @@ function state = conveyor_initial_state(settings)
         vfd.settings.brakingResistorOhms = settings.vfdBrakingResistorOhms;
         vfd.settings.controlSource = settings.controlSource;
         vfd.settings.analogInputMode = settings.analogInputMode;
+        if isfield(settings, 'standstillHoldSeconds')
+            vfd.settings.standstillHoldSeconds = settings.standstillHoldSeconds;
+        end
         vfd.state.targetFrequencyHz = settings.targetFrequencyHz;
         motor = motor_component();
         motor.settings.constantLoadTorqueNm = settings.baseLoadTorqueNm;
@@ -56,6 +62,8 @@ function state = conveyor_initial_state(settings)
             'endMeters', segmentIndex * segmentLengthMeters, ...
             'baseLoadTorqueNm', settings.baseLoadTorqueNm, ...
             'lastBeltSpeedMetersPerSecond', 0.0, ...
+            'stalledSeconds', 0.0, ...
+            'currentHighSeconds', 0.0, ...
             'vfd', vfd, ...
             'motor', motor);
         state.segments{segmentIndex} = segment;
@@ -96,6 +104,7 @@ function state = conveyor_step(state, dt)
 
     state = conveyor_move_packages(state, dt);
     state = conveyor_update_package_outputs(state);
+    state = conveyor_update_alarms(state, dt);
 end
 
 function state = conveyor_spawn_packages(state)
@@ -213,7 +222,8 @@ function tags = conveyor_tags(settings)
         conveyor_tag('Packages.Masses', 'double[]', 'kg', 0.5, 20.0, 'read', 'state.packageMasses', 'Package masses'), ...
         conveyor_tag('Machine.Running', 'logical', '', [], [], 'read', 'state.sim.running', 'Machine run latch'), ...
         conveyor_tag('Machine.ActiveTrip', 'char', '', [], [], 'read', 'state.sim.activeTrip', 'First latched trip'), ...
-        conveyor_tag('Faults.Active', 'char', '', [], [], 'read', 'state.activeFaults', 'Injected faults') ...
+        conveyor_tag('Faults.Active', 'char', '', [], [], 'read', 'state.activeFaults', 'Injected faults'), ...
+        conveyor_tag('Alarms.Active', 'char', '', [], [], 'read', 'state.activeAlarms', 'Alarms that are active') ...
     };
     for segmentIndex = 1:settings.segmentCount
         pathRoot = sprintf('Segments.Segment%d', segmentIndex - 1);
@@ -363,6 +373,62 @@ function state = conveyor_update_faults(state)
         if segment.motor.state.anomalies.bearingWear, text = [text 'BearingWear' suffix]; end
     end
     state.activeFaults = strtrim(text);
+end
+
+% Alarms come from trips and from what is measured, not from the name of an injected fault.
+function alarms = conveyor_alarms(settings)
+    alarms = { ...
+        conveyor_alarm('Trip.UnderVoltage', 900.0, 'Drive tripped: DC link under voltage'), ...
+        conveyor_alarm('Trip.OverVoltage', 900.0, 'Drive tripped: DC link over voltage'), ...
+        conveyor_alarm('Trip.OverCurrent', 900.0, 'Drive tripped: over current'), ...
+        conveyor_alarm('Trip.OverTemp', 900.0, 'Drive tripped: heatsink over temperature'), ...
+        conveyor_alarm('Trip.PhaseLoss', 900.0, 'Drive tripped: motor phase lost'), ...
+        conveyor_alarm('Trip.GroundFault', 900.0, 'Drive tripped: ground fault'), ...
+        conveyor_alarm('SupplyVoltageLow', 500.0, 'Supply voltage below 90 percent'), ...
+        conveyor_alarm('SupplyVoltageHigh', 500.0, 'Supply voltage above 110 percent'), ...
+        conveyor_alarm('SupplyFrequencyLow', 300.0, 'Supply frequency below 49 Hz') ...
+    };
+    for segmentIndex = 0:settings.segmentCount - 1
+        alarms{end + 1} = conveyor_alarm(sprintf('MotorStalled.Segment%d', segmentIndex), 700.0, ...
+            sprintf('Motor stalled in segment %d', segmentIndex));
+        alarms{end + 1} = conveyor_alarm(sprintf('MotorCurrentHigh.Segment%d', segmentIndex), 300.0, ...
+            sprintf('Motor current high at constant speed in segment %d', segmentIndex));
+    end
+end
+
+function descriptor = conveyor_alarm(name, severity, message)
+    descriptor = struct('name', name, 'severity', severity, 'message', message);
+end
+
+% A measured symptom must last before it is an alarm: starting a drive is not a fault.
+function state = conveyor_update_alarms(state, dt)
+    text = '';
+    if ~isempty(state.sim.activeTrip), text = ['Trip.' state.sim.activeTrip ' ']; end
+    volts = state.supply.outputs.lineLineVoltage / state.supply.settings.nominalVoltageLL;
+    if volts < 0.9, text = [text 'SupplyVoltageLow ']; end
+    if volts > 1.1, text = [text 'SupplyVoltageHigh ']; end
+    if state.supply.outputs.frequencyHz < 49.0, text = [text 'SupplyFrequencyLow ']; end
+    for segmentIndex = 1:state.settings.segmentCount
+        segment = state.segments{segmentIndex};
+        frequency = segment.vfd.outputs.outputFrequencyHz;
+        target = segment.vfd.state.targetFrequencyHz;
+        steady = segment.vfd.outputs.outputVoltageLL > 0.0 && abs(target - frequency) < 0.1 && target > 5.0;
+        synchronousRpm = 60.0 * frequency / segment.motor.settings.polePairs;
+        if steady && segment.motor.state.speedRpm < 0.2 * synchronousRpm
+            segment.stalledSeconds = segment.stalledSeconds + dt;
+        else
+            segment.stalledSeconds = 0.0;
+        end
+        if steady && segment.motor.outputs.phaseCurrentA > 2.5
+            segment.currentHighSeconds = segment.currentHighSeconds + dt;
+        else
+            segment.currentHighSeconds = 0.0;
+        end
+        state.segments{segmentIndex} = segment;
+        if segment.stalledSeconds > 1.0, text = [text sprintf('MotorStalled.Segment%d ', segmentIndex - 1)]; end
+        if segment.currentHighSeconds > 2.0, text = [text sprintf('MotorCurrentHigh.Segment%d ', segmentIndex - 1)]; end
+    end
+    state.activeAlarms = strtrim(text);
 end
 
 function descriptor = conveyor_tag(path, dataType, unit, minimum, maximum, access, source, description)

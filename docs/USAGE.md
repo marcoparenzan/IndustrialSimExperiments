@@ -85,6 +85,26 @@ stays until `ResetFault`. With commands enabled the same commands are OPC UA met
 `random` draws faults from a seed: see `shift.json` (`seed`, `durationSeconds`, `meanSecondsBetween`, `faultSeconds`,
 `faults`).
 
+### Alarms
+
+The simulator's OPC UA server has Alarms and Conditions for the conveyor, under `Conveyor/Alarms`. Subscribe to events on
+the `Server` object to receive them; call `Acknowledge` with the event id to acknowledge one. Acknowledging changes the
+alarm only, so it works with commands off too. The tag `Alarms.Active` lists the active ones (also over MQTT).
+
+| Alarm | When | Severity |
+|---|---|---|
+| `Trip.<name>` | a drive tripped | 900 |
+| `MotorStalled.Segment<n>` | speed below 20% of synchronous for 1 s at constant frequency | 700 |
+| `SupplyVoltageLow`, `SupplyVoltageHigh` | supply outside 90-110% | 500 |
+| `SupplyFrequencyLow` | below 49 Hz | 300 |
+| `MotorCurrentHigh.Segment<n>` | above 2.5 A for 2 s at constant frequency (fits the default load) | 300 |
+
+There is no `Confirm`, shelving or alarm history.
+
+### Standstill
+
+A drive holds its stopped motor for `standstillHoldSeconds` (0.5 s), then switches the output off.
+
 ### The data gateway
 
 ```powershell

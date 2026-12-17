@@ -14,9 +14,13 @@ public sealed class ScriptedConveyorGoldenTests
         string path = Path.Combine(ConveyorScriptContractTests.OpsRoot(), "tests", "golden", fileName);
         Assert.True(File.Exists(path), $"Golden trace is missing: {path}");
         GoldenTrace trace = GoldenTrace.Read(path);
-        using var machine = new ScriptedMachine(
-            ConveyorScriptContractTests.OpsRoot(), "conveyor",
-            ConveyorScriptContractTests.Options(trace.SegmentCount, trace.Deceleration, trace.Resistor));
+        // The traces come from the old physics, which never switched the output off at standstill.
+        var options = new Dictionary<string, object?>(
+            ConveyorScriptContractTests.Options(trace.SegmentCount, trace.Deceleration, trace.Resistor))
+        {
+            ["standstillHoldSeconds"] = 1e9,
+        };
+        using var machine = new ScriptedMachine(ConveyorScriptContractTests.OpsRoot(), "conveyor", options);
 
         int currentTick = 0;
         foreach (GoldenRow row in trace.Rows)

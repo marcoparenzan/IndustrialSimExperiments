@@ -9,7 +9,7 @@ public enum ScriptedMachineStatus
     Faulted,
 }
 
-public sealed class ScriptedMachine : ICommandableMachine, IDisposable
+public sealed class ScriptedMachine : ICommandableMachine, IAlarmingMachine, IDisposable
 {
     private readonly IScriptEngine engine;
     private readonly ConcurrentQueue<Action> pendingMutations = new();
@@ -22,6 +22,12 @@ public sealed class ScriptedMachine : ICommandableMachine, IDisposable
     public double SimulationTime { get; private set; }
     public IReadOnlyCollection<SimulationTag> Tags { get; }
     public IReadOnlyCollection<MachineCommand> Commands { get; }
+    public IReadOnlyCollection<MachineAlarm> Alarms { get; }
+
+    public IReadOnlySet<string> ActiveAlarms => Alarms.Count == 0
+        ? System.Collections.Immutable.ImmutableHashSet<string>.Empty
+        : (Convert.ToString(ReadSource("state.activeAlarms"), System.Globalization.CultureInfo.InvariantCulture) ?? "")
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
     public ScriptedMachineStatus Status { get; private set; } = ScriptedMachineStatus.Running;
     public string? Error { get; private set; }
 
@@ -53,6 +59,11 @@ public sealed class ScriptedMachine : ICommandableMachine, IDisposable
         Tags = BuildTags(component.GetMember("tags"));
         commandHandlers = BuildCommands(component.GetMember("commands"));
         Commands = commandHandlers.Values.Select(value => value.Descriptor).ToArray();
+        // Optional: a machine without alarms declares none.
+        Alarms = TryMember(component, "alarms")?.Elements.Select(alarm => new MachineAlarm(
+            RequiredString(alarm, "name"),
+            (ushort)Math.Clamp(OptionalDouble(alarm, "severity") ?? 500, 1, 1000),
+            RequiredString(alarm, "message"))).ToArray() ?? [];
     }
 
     public MachineCommandResult ExecuteCommand(

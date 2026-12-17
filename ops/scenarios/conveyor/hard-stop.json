@@ -1,6 +1,6 @@
 {
   "name": "Hard deceleration",
-  "description": "Full speed, then stop: the DC link rises while the loaded belt slows down, without a trip. At zero frequency the motor still creeps and draws current (a limit of the model).",
+  "description": "Full speed, then stop: the DC link rises while the loaded belt slows down, without a trip. Half a second after the drive reaches zero the output is switched off.",
   "events": [
     { "at": 1, "command": "SetTargetFrequency", "arguments": { "hertz": 50 } },
     { "at": 20, "command": "Stop" },

@@ -29,6 +29,9 @@ Faults are commands of the conveyor script, so scenarios, OPC UA, MQTT and the s
 checks. `SimHostLib.ScenarioPlayer` checks the whole file against the machine before the run and applies each event on
 the simulation thread before the step in which it is due.
 
+The conveyor script also declares its alarms and computes which are active (`Alarms.Active`), from trips and measured
+values only. `OpcUaProtocolAdapter` turns any `IAlarmingMachine` into OPC UA alarm conditions.
+
 ## Protocol hosting and security
 
 IOpcUaModelProvider identifies namespaces by URI, not by numeric index. Generic and course servers share the library but use independent configurations: simulator None on localhost:4840, course Basic256Sha256 SignAndEncrypt on localhost:4841. Combined hosting is deliberately dropped; typed VfdType is deferred to S9d.

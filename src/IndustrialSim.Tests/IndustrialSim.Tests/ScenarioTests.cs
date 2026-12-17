@@ -111,8 +111,36 @@ public sealed class ScenarioTests(ITestOutputHelper output)
     {
         var run = Play(Shipped("hard-stop"), 45);
         Assert.True(At(run, 19).Speed > 1000);
-        Assert.True(At(run, 34).Speed < 50);
+        Assert.Equal(0, At(run, 34).Speed);
+        Assert.Equal(0, At(run, 34).Current);
         Assert.True(At(run, 44).Speed > 100);
+    }
+
+    [Theory]
+    [InlineData("load-jam", 24, "MotorStalled.Segment0 MotorCurrentHigh.Segment0")]
+    [InlineData("bearing-wear", 109, "MotorCurrentHigh.Segment0")]
+    [InlineData("voltage-sag", 24, "Trip.UnderVoltage")]
+    [InlineData("phase-loss", 14, "Trip.PhaseLoss")]
+    [InlineData("ground-fault", 11, "Trip.GroundFault")]
+    public void TheScenarioRaisesItsAlarms(string name, double time, string expected)
+    {
+        using var machine = new ScriptedMachine(Ops(), "conveyor", Options);
+        var player = new ScenarioPlayer(Shipped(name), machine);
+        while (machine.SimulationTime < time) { player.ApplyDue(machine.SimulationTime); machine.Step(Dt); }
+        Assert.Null(machine.Error);
+        Assert.Equal(expected.Split(' ').Order(), machine.ActiveAlarms.Order());
+        Assert.All(machine.ActiveAlarms, a => Assert.Contains(machine.Alarms, d => d.Name == a));
+    }
+
+    [Fact]
+    public void NormalRunningRaisesNoAlarm()
+    {
+        using var machine = new ScriptedMachine(Ops(), "conveyor", Options);
+        for (int i = 0; i < 3000; i++)
+        {
+            machine.Step(Dt);
+            Assert.Empty(machine.ActiveAlarms);
+        }
     }
 
     [Fact]

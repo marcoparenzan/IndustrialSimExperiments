@@ -8,6 +8,8 @@ public sealed class OpcUaProtocolAdapter(string endpointUrl) : IProtocolAdapter,
 {
     private static readonly TimeSpan DispatchTimeout = TimeSpan.FromSeconds(2);
     private readonly Dictionary<string, BaseDataVariableState> nodes = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (MachineAlarm Alarm, AlarmConditionState Condition)> alarms = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (bool Active, bool Acked)> reported = new(StringComparer.Ordinal);
     private MyOpcUaServerHost? host;
     private MyNodeManager? manager;
     private IMachineModule? machine;
@@ -54,6 +56,7 @@ public sealed class OpcUaProtocolAdapter(string endpointUrl) : IProtocolAdapter,
             node.Timestamp = DateTime.UtcNow;
             node.ClearChangeMasks(manager.SystemContext, false);
         }
+        PublishAlarms();
         return Task.CompletedTask;
     }
 
@@ -65,6 +68,8 @@ public sealed class OpcUaProtocolAdapter(string endpointUrl) : IProtocolAdapter,
         manager = null;
         machine = null;
         nodes.Clear();
+        alarms.Clear();
+        reported.Clear();
     }
 
     public async ValueTask DisposeAsync() => await StopAsync();
@@ -93,6 +98,86 @@ public sealed class OpcUaProtocolAdapter(string endpointUrl) : IProtocolAdapter,
 
         if (allowCommands && machine is ICommandableMachine commandable && commandable.Commands.Count > 0)
             CreateCommands(root, commandable.Commands);
+
+        if (machine is IAlarmingMachine alarming && alarming.Alarms.Count > 0)
+            CreateAlarms(root, alarming.Alarms);
+    }
+
+    private void CreateAlarms(NodeState root, IReadOnlyCollection<MachineAlarm> declared)
+    {
+        ServerSystemContext context = manager!.SystemContext;
+        ((BaseObjectState)root).EventNotifier = EventNotifiers.SubscribeToEvents;
+        NodeState folder = root.AddFolder("Alarms");
+        foreach (MachineAlarm alarm in declared)
+        {
+            var condition = new AlarmConditionState(folder)
+            {
+                SymbolicName = alarm.Name,
+                ReferenceTypeId = ReferenceTypeIds.HasComponent,
+            };
+            condition.Create(context,
+                new NodeId($"{folder.NodeId.Identifier}.{alarm.Name}", folder.NodeId.NamespaceIndex),
+                new QualifiedName(alarm.Name, folder.BrowseName.NamespaceIndex), alarm.Name, true);
+            condition.EventType.Value = condition.TypeDefinitionId;
+            condition.SourceNode.Value = root.NodeId;
+            condition.SourceName.Value = root.BrowseName.Name;
+            condition.ConditionName.Value = alarm.Name;
+            condition.ConditionClassId.Value = ObjectTypeIds.ProcessConditionClassType;
+            condition.ConditionClassName.Value = "Process";
+            condition.BranchId.Value = NodeId.Null;
+            condition.SetEnableState(context, true);
+            condition.SetActiveState(context, false);
+            condition.SetAcknowledgedState(context, true);
+            condition.SetSeverity(context, (EventSeverity)alarm.Severity);
+            condition.Message.Value = alarm.Message;
+            condition.Quality.Value = StatusCodes.Good;
+            condition.Retain.Value = false;
+            // Acknowledging changes the alarm only, never the machine, so it is allowed without commands.
+            condition.OnAcknowledge = (_, state, _, _) =>
+            {
+                var acknowledged = (AlarmConditionState)state;
+                acknowledged.Retain.Value = acknowledged.ActiveState.Id.Value;
+                return ServiceResult.Good;
+            };
+            folder.AddChild(condition);
+            alarms.Add(alarm.Name, (alarm, condition));
+        }
+    }
+
+    private void PublishAlarms()
+    {
+        if (alarms.Count == 0 || machine is not IAlarmingMachine alarming) return;
+        IReadOnlySet<string> active = alarming.ActiveAlarms;
+        ServerSystemContext context = manager!.SystemContext;
+        // Never wait for the lock: a client's write holds it while it waits for this thread. What has changed is still
+        // different from what was reported, so it goes out at the next step.
+        if (!Monitor.TryEnter(manager.Lock)) return;
+        try
+        {
+            foreach ((MachineAlarm alarm, AlarmConditionState condition) in alarms.Values)
+            {
+                bool isActive = active.Contains(alarm.Name);
+                if (isActive != condition.ActiveState.Id.Value)
+                {
+                    condition.SetActiveState(context, isActive);
+                    if (isActive) condition.SetAcknowledgedState(context, false);
+                }
+                // An acknowledgement by a client is a change too: the SDK records it but does not notify it here.
+                var now = (isActive, condition.AckedState.Id.Value);
+                if (now == reported.GetValueOrDefault(alarm.Name, (false, true))) continue;
+                reported[alarm.Name] = now;
+                condition.Retain.Value = isActive || !condition.AckedState.Id.Value;
+                condition.EventId.Value = Guid.NewGuid().ToByteArray();
+                condition.Time.Value = DateTime.UtcNow;
+                condition.ReceiveTime.Value = condition.Time.Value;
+                condition.Message.Value = alarm.Message;
+                condition.ClearChangeMasks(context, true);
+                var snapshot = new InstanceStateSnapshot();
+                snapshot.Initialize(context, condition);
+                condition.ReportEvent(context, snapshot);
+            }
+        }
+        finally { Monitor.Exit(manager.Lock); }
     }
 
     private BaseDataVariableState CreateVariable(NodeState parent, string name, SimulationTag tag)

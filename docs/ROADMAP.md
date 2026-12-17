@@ -17,7 +17,8 @@ Courses, robustness and reuse, in this order. Items 3 to 5 are not implemented.
 1. **Script limits** (robustness): done on 2026-12-17 with `MatSharp.Interpreter` preview.11. Machine scripts have no
    access to the computer and each call may last 2 s. Memory limits and process isolation are not covered.
 2. **Scenarios** (courses): done on 2026-12-17 for the conveyor: fault commands, scenario files, the Scenarios page and
-   `--scenario` (see [usage](USAGE.md)). Next: OPC UA Alarms and Conditions driven by the same faults.
+   `--scenario` (see [usage](USAGE.md)). OPC UA Alarms and Conditions follow from trips and measured symptoms (2026-12-17). Next: alarm history, and a
+   panel for the alarms in the studio.
 3. **VFD ObjectType** in OPC UA (courses, lesson 19), then the recipe editor, event panel and reconnect of
    `UaCourse.Web` in the studio, so that application can be retired.
 4. **Sign-in** for the studio and MQTT (robustness), before any use beyond the local computer.

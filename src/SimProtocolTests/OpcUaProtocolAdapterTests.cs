@@ -146,7 +146,7 @@ public sealed class OpcUaProtocolAdapterTests
         AssertCallStatus(session, commandsId, Child(session, commandsId, ns, "Hang"), StatusCodes.BadTimeout);
     }
 
-    private static int ReserveFreePort()
+    internal static int ReserveFreePort()
     {
         var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
@@ -155,7 +155,7 @@ public sealed class OpcUaProtocolAdapterTests
         return port;
     }
 
-    private static string FindOpsRoot([System.Runtime.CompilerServices.CallerFilePath] string sourcePath = "")
+    internal static string FindOpsRoot([System.Runtime.CompilerServices.CallerFilePath] string sourcePath = "")
     {
         string current = Path.GetDirectoryName(sourcePath)!;
         while (Directory.GetParent(current) is DirectoryInfo parent)
@@ -167,7 +167,7 @@ public sealed class OpcUaProtocolAdapterTests
         throw new DirectoryNotFoundException("Could not locate the repository ops folder.");
     }
 
-    private static async Task<Session> ConnectAsync(string endpointUrl)
+    internal static async Task<Session> ConnectAsync(string endpointUrl)
     {
         string pki = Path.Combine(AppContext.BaseDirectory, "pki", "client");
         var configuration = new ApplicationConfiguration
@@ -205,7 +205,7 @@ public sealed class OpcUaProtocolAdapterTests
         return references;
     }
 
-    private static NodeId Child(Session session, NodeId parent, ushort ns, string name)
+    internal static NodeId Child(Session session, NodeId parent, ushort ns, string name)
     {
         ReferenceDescription reference = Assert.Single(Browse(session, parent),
             candidate => candidate.BrowseName == new QualifiedName(name, ns));

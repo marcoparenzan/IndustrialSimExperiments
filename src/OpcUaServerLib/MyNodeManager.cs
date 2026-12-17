@@ -31,6 +31,12 @@ public class MyNodeManager : CustomNodeManager2
         bound.ClearChangeMasks(SystemContext, false);
     }
 
+    /// <summary>Ids for the children the SDK creates, such as the fields of an alarm condition.</summary>
+    public override NodeId New(ISystemContext context, NodeState node) =>
+        node is BaseInstanceState { Parent: { } parent }
+            ? new NodeId($"{parent.NodeId.Identifier}.{node.SymbolicName}", parent.NodeId.NamespaceIndex)
+            : node.NodeId;
+
     public override void CreateAddressSpace(IDictionary<NodeId, IList<IReference>> externalReferences)
     {
         // Root folder under Objects
@@ -60,5 +66,7 @@ public class MyNodeManager : CustomNodeManager2
         builder(rootNode);
 
         AddPredefinedNode(SystemContext, rootNode);
+        if (rootNode.EventNotifier != EventNotifiers.None)
+            AddRootNotifier(rootNode); // its events reach the subscriptions on the Server object
     }
 }
