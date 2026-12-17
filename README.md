@@ -4,7 +4,7 @@ Sim is a .NET 11 application that hosts industrial machine simulations, local HM
 
 ## Build and run
 
-Requirements: .NET 11 SDK, the configured local NuGet feed containing `MatSharp.Interpreter 0.1.1-net11-preview.10`, and the untracked Tailwind executable at `ops/tools/tailwindcss.exe` for UI CSS generation. No npm is required.
+Requirements: .NET 11 SDK, the configured local NuGet feed containing `MatSharp.Interpreter 0.1.1-net11-preview.11`, and the untracked Tailwind executable at `ops/tools/tailwindcss.exe` for UI CSS generation. No npm is required.
 
 ```powershell
 dotnet build src/IndustrialSim.slnx -c Release
@@ -34,7 +34,7 @@ The simulator uses local-demo OPC UA on 4840; the course uses a separate **SignA
 
 ## Safety and artifacts
 
-**Scripts run with the privileges of this process. There is no interpreter sandbox.** Files/reload and network-client controls are guarded for loopback; remote editing requires an explicit override and is unsafe for untrusted input. Do not expose the studio to untrusted networks.
+**Machine scripts are restricted, not isolated.** The interpreter refuses them the environment, the current folder, loading other files and `exit`, and stops a call that lasts more than 2 s. Memory is not limited and this is not process isolation: do not run scripts you do not trust. Files/reload and network-client controls are guarded for loopback; remote editing requires an explicit override and is unsafe for untrusted input. Do not expose the studio to untrusted networks.
 
 Build outputs are external via `Directory.Build.props`. Gateway state defaults to `%LOCALAPPDATA%\Sim\gateway-config.json`; certificate/NodeSet artifacts use `UACOURSE_ARTIFACTS_ROOT` or `%LOCALAPPDATA%\UaCourse`. Generated CSS is ignored and rebuilt before static asset discovery.
 

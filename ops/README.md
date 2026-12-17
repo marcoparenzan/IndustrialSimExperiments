@@ -14,7 +14,7 @@ Conveyor steps in dependency order: package spawning → supply → VFD control/
 
 Files permits existing UTF-8 `.m`, `.json`, `.svg`, `.md` files, up to 1 MiB. It rejects traversal and links, parses syntax without executing for validation, saves atomically and reloads from t=0. A syntactically valid script can still fault at runtime.
 
-**Scripts run with the process's privileges; there is no interpreter sandbox.** Keep Studio on loopback. The remote-editing override is only for explicitly trusted environments. Authentication, restricted I/O and resource isolation are future work, not protections already provided.
+**Machine scripts are restricted by the interpreter (no environment, current folder, file loading or `exit`; 2 s for each call), but not isolated: they run in this process and memory is not limited.** Keep Studio on loopback. The remote-editing override is only for explicitly trusted environments. Authentication and process and memory isolation are future work, not protections already provided.
 
 ## Immutable verification assets
 

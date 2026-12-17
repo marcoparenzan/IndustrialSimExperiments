@@ -27,7 +27,7 @@ C# device libraries and the legacy PlantServer timer are removed. A **test-only 
 
 IOpcUaModelProvider identifies namespaces by URI, not by numeric index. Generic and course servers share the library but use independent configurations: simulator None on localhost:4840, course Basic256Sha256 SignAndEncrypt on localhost:4841. Combined hosting is deliberately dropped; typed VfdType is deferred to S9d.
 
-Generic commands are OFF by default. Enabling commands requires loopback OPC UA/MQTT endpoints. The studio defaults to loopback 5090. Files/reload require loopback request and listener addresses unless explicitly overridden. Gateway and Course Run controls are similarly local-only. The interpreter is **not sandboxed**; these guards are not authentication or production hardening.
+Generic commands are OFF by default. Enabling commands requires loopback OPC UA/MQTT endpoints. The studio defaults to loopback 5090. Files/reload require loopback request and listener addresses unless explicitly overridden. Gateway and Course Run controls are similarly local-only. Machine scripts are restricted by the interpreter (no environment, current folder, file loading or `exit`; 2 s for each call), but not isolated: they run in this process and memory is not limited. These guards are not authentication or production hardening.
 
 Course Run invokes only whitelisted lab names through ArgumentList, captures output and enforces a 30-second client deadline; it does not execute arbitrary shell text or kill an external course server. UaCourse.Web remains because the studio does not yet replace its full structured-recipe editing, live event panel and connection-recovery behavior. DynamicClient remains independent of the server assembly.
 

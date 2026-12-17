@@ -1,4 +1,5 @@
 using MatSharpLib;
+using MatSharpLib.Interpretation;
 using MatSharpLib.Lexing;
 using MatSharpLib.Parsing;
 using MatSharpLib.Runtime;
@@ -8,8 +9,18 @@ namespace SimScriptingLib;
 
 public sealed class MatSharpEngine : IScriptEngine
 {
+    /// <summary>Longest a script may take to load or to answer one call of the host: far above a simulation step.</summary>
+    public static readonly TimeSpan DefaultCallTimeLimit = TimeSpan.FromSeconds(2);
+
     private readonly MatEngine engine = new(TextWriter.Null, TextWriter.Null);
     private readonly Dictionary<string, string> functionSources = new(StringComparer.Ordinal);
+
+    public MatSharpEngine(TimeSpan? callTimeLimit = null)
+    {
+        // Machine scripts compute state from their arguments: they need nothing from the computer.
+        engine.Interp.AllowHostAccess = false;
+        engine.Interp.CallTimeLimit = callTimeLimit ?? DefaultCallTimeLimit;
+    }
 
     public string Extension => ".m";
 
@@ -44,6 +55,7 @@ public sealed class MatSharpEngine : IScriptEngine
         {
             try { engine.Interp.Run(program); }
             catch (MatException exception) { throw Wrap(exception, path); }
+            catch (MatTimeLimitException exception) { throw new ScriptEngineException(exception.Message, path, null, exception); }
         }
 
         foreach ((string name, (string path, _)) in functions)
@@ -68,6 +80,11 @@ public sealed class MatSharpEngine : IScriptEngine
             functionSources.TryGetValue(functionName, out string? path);
             throw Wrap(exception, path);
         }
+        catch (MatTimeLimitException exception)
+        {
+            functionSources.TryGetValue(functionName, out string? path);
+            throw new ScriptEngineException(exception.Message, path, null, exception);
+        }
     }
 
     public IScriptValue Call(IScriptValue function, IReadOnlyList<object?> arguments) =>
@@ -90,6 +107,10 @@ public sealed class MatSharpEngine : IScriptEngine
         {
             string? path = handle.Name is not null && functionSources.TryGetValue(handle.Name, out string? owner) ? owner : null;
             throw Wrap(exception, path);
+        }
+        catch (MatTimeLimitException exception)
+        {
+            throw new ScriptEngineException(exception.Message, null, null, exception);
         }
     }
 

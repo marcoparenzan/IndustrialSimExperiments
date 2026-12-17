@@ -25,7 +25,7 @@ Open `/course/20`, follow Machines → Conveyor → Apply → Start with OPC UA 
 4. Restore valid text. Change `voltageBoostPU` from 0.07 to 0.10, save and reload. At 30 Hz the V/f output changes from about 268 V to 280 V; simulation time resets to zero.
 5. Restore the original parameter and save again. Do not leave demonstration edits in version control.
 
-Validation parses only. A syntactically valid script may still fail at runtime; inspect the host error. Scripts run with the process's privileges, so Files is restricted to loopback and is not a sandbox.
+Validation parses only. A syntactically valid script may still fail at runtime; inspect the host error. Machine scripts are restricted by the interpreter (no environment, current folder, file loading or `exit`; 2 s for each call), but not isolated: they run in this process and memory is not limited, so Files is restricted to loopback.
 
 ## Expected results and diagnostics
 

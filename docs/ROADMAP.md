@@ -12,12 +12,10 @@ Current behavior is in [README](../README.md), [usage](../USAGE.md), [architectu
 
 ## Agreed direction (2026-12-17)
 
-Courses, robustness and reuse, in this order. Nothing below is implemented.
+Courses, robustness and reuse, in this order. Items 2 to 5 are not implemented.
 
-1. **Script limits** (robustness). Read from the MatSharp sources: the interpreter has no process, network or file
-   writing builtins; a script can read environment variables (`getenv`), change the process folder (`cd`) and load other
-   `.m` files (`run`, `addpath`). Add to MatSharp an option that turns these off and confines the search path to `ops/`,
-   plus a time budget for each call. Needs a new MatSharp package version. Memory limits are a separate question.
+1. **Script limits** (robustness): done on 2026-12-17 with `MatSharp.Interpreter` preview.11. Machine scripts have no
+   access to the computer and each call may last 2 s. Memory limits and process isolation are not covered.
 2. **Scenario editor** (courses). The scripts have seven anomaly flags (under and over voltage, frequency drift, phase
    loss, load jam, bearing wear, ground fault) that no host code sets. Add timed fault events: a scenario file, a command
    to switch a flag, a page to edit and replay, recorded so a lesson gives the same result twice.
@@ -29,7 +27,7 @@ Courses, robustness and reuse, in this order. Nothing below is implemented.
 
 ## Next design work — not implemented
 
-1. **Interpreter sandbox:** restricted file/network access, cancellation/resource budgets and isolation. Current scripts execute with process privileges; loopback guards are not a sandbox or authentication.
+1. **Interpreter sandbox:** the restrictions above are done; still open are a memory budget and process isolation.
 2. **Other languages:** adapters for Python or C# script only after the same descriptor, determinism, validation and resource-policy contracts are tested. `.m`/MatSharp is the active engine; no Python runtime or `.csx` execution is shipped.
 3. **Typed VFD / S9d:** a stable descriptor-driven ObjectType and NodeSet2 metadata. Lesson 19 is a design exercise, not an existing VfdType. Requires a separate planner decision.
 4. Scenario/schedule API exposing existing anomaly branches end to end. The script flags and tests exist; a generic scenario editor/API does not.

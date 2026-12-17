@@ -36,5 +36,5 @@ The frozen course oracle is test-only. Deliberately break a representative equat
 
 ## Not implemented extension ideas
 
-A sandbox, restricted I/O/resource budgets, other interpreter languages, authenticated remote administration, typed descriptor-driven VfdType, Modbus/S7 and keep-state reload all require separate design/tests. Scripts currently execute with process privileges; loopback guards do not make untrusted code safe.
+Process isolation and memory budgets, other interpreter languages, authenticated remote administration, typed descriptor-driven VfdType, Modbus/S7 and keep-state reload all require separate design/tests. Machine scripts are restricted by the interpreter (no environment, current folder, file loading or `exit`; 2 s for each call), but not isolated: they run in this process and memory is not limited; loopback guards do not make untrusted code safe.
 
