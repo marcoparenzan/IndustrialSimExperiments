@@ -20,6 +20,7 @@ public sealed class SimulationHost : ICommandDispatcher, IAsyncDisposable
     private IMachineModule? machine;
     private Scenario? scenario;
     private ScenarioPlayer? player;
+    private AlarmBook? alarms;
     private TagSnapshot snapshot = TagSnapshot.Empty;
     private volatile SimulationHostState state;
 
@@ -71,6 +72,9 @@ public sealed class SimulationHost : ICommandDispatcher, IAsyncDisposable
     /// <summary>The events of the current scenario already applied, with what the machine answered.</summary>
     public IReadOnlyList<ScenarioStepResult> ScenarioLog => player?.Log ?? [];
 
+    /// <summary>The alarms of the current machine; null before the first start or if it has none.</summary>
+    public AlarmBook? Alarms => Volatile.Read(ref alarms);
+
     public async Task SelectAsync(string name)
     {
         await lifecycle.WaitAsync();
@@ -96,12 +100,15 @@ public sealed class SimulationHost : ICommandDispatcher, IAsyncDisposable
             {
                 machine = registry.Create(SelectedMachine);
                 player = scenario is null ? null : new ScenarioPlayer(scenario, machine);
+                alarms = machine is IAlarmingMachine { Alarms.Count: > 0 } alarming ? new AlarmBook(alarming.Alarms) : null;
             }
             Commands = machine is ICommandableMachine commandable ? commandable.Commands.ToArray() : [];
             LastError = null;
             foreach (IProtocolAdapter adapter in adapters)
                 if (adapter is ICommandAwareAdapter aware)
                     aware.UseDispatcher(this, commandProtocols.Contains(adapter.Name));
+            foreach (IProtocolAdapter adapter in adapters)
+                if (adapter is IAlarmAwareAdapter shows) shows.UseAlarms(alarms);
             foreach (IProtocolAdapter adapter in adapters) await adapter.StartAsync(machine, cancellationToken);
             Volatile.Write(ref snapshot, TagSnapshot.Capture(machine));
             lock (pendingGate) state = SimulationHostState.Running;
@@ -197,6 +204,7 @@ public sealed class SimulationHost : ICommandDispatcher, IAsyncDisposable
                 machine!.Step(stepSeconds);
                 if (machine is ScriptedMachine { Status: ScriptedMachineStatus.Faulted } scripted)
                     throw new InvalidOperationException(scripted.Error ?? "The scripted machine faulted.");
+                if (machine is IAlarmingMachine alarmed) alarms?.Update(alarmed.ActiveAlarms, machine.SimulationTime);
                 Volatile.Write(ref snapshot, TagSnapshot.Capture(machine));
                 foreach (IProtocolAdapter adapter in adapters) adapter.PublishAsync(cancellationToken).GetAwaiter().GetResult();
                 OnChanged();
@@ -241,6 +249,7 @@ public sealed class SimulationHost : ICommandDispatcher, IAsyncDisposable
         if (machine is IDisposable disposable) disposable.Dispose();
         machine = null;
         player = null;
+        alarms = null;
     }
 
     private void OnChanged() => Changed?.Invoke(this, EventArgs.Empty);

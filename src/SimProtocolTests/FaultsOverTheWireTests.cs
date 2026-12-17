@@ -51,6 +51,7 @@ public sealed class FaultsOverTheWireTests
             raised.EventId, new LocalizedText("seen"));
         Alarm acknowledged = await NextAsync(alarms, a => a.Name == "Trip.GroundFault" && a.Acked);
         Assert.True(acknowledged.Active);
+        Assert.True(host.Alarms!.Find("Trip.GroundFault")!.Acknowledged); // the studio sees it too
 
         session.Call(commands, Child(session, commands, ns, "ClearFaults"));
         session.Call(commands, Child(session, commands, ns, "ResetFault"));
@@ -81,6 +82,26 @@ public sealed class FaultsOverTheWireTests
             session.Write(null, writes, out StatusCodeCollection results, out _);
             Assert.Equal(StatusCodes.Good, results[0]);
         }
+        await host.StopAsync();
+    }
+
+    [Fact]
+    public async Task AnAcknowledgementInTheStudioReachesTheOpcUaClient()
+    {
+        int port = ReserveFreePort();
+        await using SimulationHost host = Host("OpcUa", port);
+        await host.StartAsync();
+        using Session session = await ConnectAsync($"opc.tcp://localhost:{port}/Faults");
+        ushort ns = (ushort)session.NamespaceUris.GetIndex("urn:IndustrialSim:Conveyor");
+        NodeId commands = Child(session, Child(session, ObjectIds.ObjectsFolder, ns, "Conveyor"), ns, "Commands");
+        Channel<Alarm> alarms = await SubscribeAlarmsAsync(session);
+        session.Call(commands, Child(session, commands, ns, "FaultGroundFault"), 0.0, 1.0);
+        await NextAsync(alarms, a => a.Name == "Trip.GroundFault" && a.Active);
+
+        Assert.True(host.Alarms!.Acknowledge("Trip.GroundFault", "studio"));
+
+        Alarm acknowledged = await NextAsync(alarms, a => a.Name == "Trip.GroundFault" && a.Acked);
+        Assert.True(acknowledged.Active);
         await host.StopAsync();
     }
 

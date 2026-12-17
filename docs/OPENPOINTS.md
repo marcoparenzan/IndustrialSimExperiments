@@ -12,7 +12,8 @@ See [roadmap](ROADMAP.md) for future work and [course open points](opcua-course/
 - Model limits seen with the scenarios: a jam stalls the motor without a trip (it raises an alarm); frequency drift changes only the
   supply frequency tag. The golden traces run with the output never switched off at standstill, as the old C# physics
   did: that behaviour held the stopped motor at about 25 rpm with 17 A.
-- Alarms: thresholds fit the default load; no Confirm, shelving or history; the studio has no alarm panel.
+- Alarms: thresholds fit the default load; no Confirm or shelving; the journal is in memory only. Checked with the test
+  client, not with a third-party OPC UA client.
 - In the studio the simulation runs slower than real time (about 0.75x observed on Windows): scenario times are
   simulation seconds.
 - Reload resets state to t=0; no keep-state hot reload.

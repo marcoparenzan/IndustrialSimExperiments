@@ -1,0 +1,79 @@
+@page "/alarms"
+@implements IDisposable
+@using SimApp.Services
+@using IndustrialSimLib
+@inject StudioRuntime Runtime
+@inject IConfiguration Configuration
+@inject IHttpContextAccessor Accessor
+<PageTitle>Alarms · Sim</PageTitle>
+<h1 class="mb-4 text-3xl font-bold">Alarms</h1>
+<p>State: @Runtime.Host.State · Simulation time: @Runtime.Host.Snapshot.SimulationTime.ToString("F1") s</p>
+@if (Runtime.Host.Alarms is not { } book)
+{
+    <p class="my-4 text-slate-400">No alarms: start a machine that declares them (<a href="/">Machines</a> or <a href="/scenarios">Scenarios</a>).</p>
+}
+else
+{
+    var open = book.Open();
+    <h2 class="mt-6 text-xl font-bold">Open (@open.Count)</h2>
+    @if (open.Count == 0)
+    {
+        <p class="text-slate-400">Nothing active and nothing to acknowledge.</p>
+    }
+    else
+    {
+        <table class="mt-2 w-full text-left">
+            <thead><tr><th>Severity</th><th>Alarm</th><th>Message</th><th>State</th><th>Since (s)</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var state in open)
+                {
+                    <tr @key="state.Alarm.Name" class="@Colour(state)">
+                        <td>@state.Alarm.Severity</td>
+                        <td>@state.Alarm.Name</td>
+                        <td>@state.Alarm.Message</td>
+                        <td>@(state.Active ? "active" : "cleared") · @(state.Acknowledged ? "acknowledged" : "not acknowledged")</td>
+                        <td>@state.Since.ToString("F1")</td>
+                        <td>
+                            @if (!state.Acknowledged && allowed)
+                            {
+                                <button @onclick="() => Acknowledge(state.Alarm.Name)">Acknowledge</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <h2 class="mt-6 text-xl font-bold">Journal</h2>
+    <table class="mt-2 w-full text-left text-slate-300">
+        <thead><tr><th>t (s)</th><th>Alarm</th><th>What</th></tr></thead>
+        <tbody>
+            @foreach (var entry in book.Journal().Take(30))
+            {
+                <tr><td>@entry.Time.ToString("F1")</td><td>@entry.Alarm</td><td>@entry.What</td></tr>
+            }
+        </tbody>
+    </table>
+}
+@if (!allowed)
+{
+    <p role="alert">Alarms can be acknowledged only from this computer.</p>
+}
+@code {
+    bool allowed;
+    Timer? timer;
+
+    protected override void OnInitialized()
+    {
+        allowed = StudioFileService.EditingAllowed(Accessor.HttpContext, Configuration);
+        timer = new(_ => { _ = InvokeAsync(StateHasChanged); }, null, 500, 500);
+    }
+
+    static string Colour(AlarmState state) => !state.Active ? "text-slate-400"
+        : state.Alarm.Severity >= 800 ? "text-red-400" : state.Alarm.Severity >= 500 ? "text-orange-300" : "text-yellow-200";
+
+    void Acknowledge(string name) => Runtime.Host.Alarms?.Acknowledge(name, "studio");
+
+    public void Dispose() => timer?.Dispose();
+}

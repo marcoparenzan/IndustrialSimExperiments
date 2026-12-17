@@ -99,7 +99,11 @@ alarm only, so it works with commands off too. The tag `Alarms.Active` lists the
 | `SupplyFrequencyLow` | below 49 Hz | 300 |
 | `MotorCurrentHigh.Segment<n>` | above 2.5 A for 2 s at constant frequency (fits the default load) | 300 |
 
-There is no `Confirm`, shelving or alarm history.
+The **Alarms** page of the studio lists the open ones (active, or cleared and not yet acknowledged), acknowledges them
+and shows the last entries of a journal. It works with OPC UA off, and an acknowledgement made there or by an OPC UA
+client is seen by both. The journal is kept in memory, 200 entries, and starts again with the machine.
+
+There is no `Confirm`, shelving or stored alarm history (no `HistoryRead`).
 
 ### Standstill
 

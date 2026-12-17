@@ -4,13 +4,15 @@ using Opc.Ua.Server;
 
 namespace OpcUaServerLib;
 
-public sealed class OpcUaProtocolAdapter(string endpointUrl) : IProtocolAdapter, ICommandAwareAdapter
+public sealed class OpcUaProtocolAdapter(string endpointUrl) : IProtocolAdapter, ICommandAwareAdapter, IAlarmAwareAdapter
 {
     private static readonly TimeSpan DispatchTimeout = TimeSpan.FromSeconds(2);
     private readonly Dictionary<string, BaseDataVariableState> nodes = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (MachineAlarm Alarm, AlarmConditionState Condition)> alarms = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (bool Active, bool Acked)> reported = new(StringComparer.Ordinal);
     private MyOpcUaServerHost? host;
+    private AlarmBook? book;
+    private bool ownBook; // without a host, the adapter keeps the alarm state itself
     private MyNodeManager? manager;
     private IMachineModule? machine;
     private ICommandDispatcher? dispatcher;
@@ -26,6 +28,13 @@ public sealed class OpcUaProtocolAdapter(string endpointUrl) : IProtocolAdapter,
         this.allowCommands = allowCommands;
     }
 
+    public void UseAlarms(AlarmBook? alarms)
+    {
+        if (host is not null) throw new InvalidOperationException("Alarms must be configured before the OPC UA adapter starts.");
+        book = alarms;
+        ownBook = false;
+    }
+
     public async Task StartAsync(IMachineModule machine, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(machine);
@@ -33,6 +42,11 @@ public sealed class OpcUaProtocolAdapter(string endpointUrl) : IProtocolAdapter,
         if (allowCommands && dispatcher is null)
             throw new InvalidOperationException("A command dispatcher is required when OPC UA commands are enabled.");
         this.machine = machine;
+        if ((book is null || ownBook) && machine is IAlarmingMachine alarming)
+        {
+            book = new AlarmBook(alarming.Alarms);
+            ownBook = true;
+        }
 
         string effectiveEndpoint = allowCommands ? LoopbackEndpoint(endpointUrl) : endpointUrl;
         host = await MyOpcUaServerHost.StartAsync(machine.Name, effectiveEndpoint, (server, configuration) =>
@@ -135,6 +149,7 @@ public sealed class OpcUaProtocolAdapter(string endpointUrl) : IProtocolAdapter,
             // Acknowledging changes the alarm only, never the machine, so it is allowed without commands.
             condition.OnAcknowledge = (_, state, _, _) =>
             {
+                book?.Acknowledge(alarm.Name, "OPC UA");
                 var acknowledged = (AlarmConditionState)state;
                 acknowledged.Retain.Value = acknowledged.ActiveState.Id.Value;
                 return ServiceResult.Good;
@@ -146,8 +161,8 @@ public sealed class OpcUaProtocolAdapter(string endpointUrl) : IProtocolAdapter,
 
     private void PublishAlarms()
     {
-        if (alarms.Count == 0 || machine is not IAlarmingMachine alarming) return;
-        IReadOnlySet<string> active = alarming.ActiveAlarms;
+        if (alarms.Count == 0 || book is null || machine is not IAlarmingMachine alarming) return;
+        if (ownBook) book.Update(alarming.ActiveAlarms, machine.SimulationTime);
         ServerSystemContext context = manager!.SystemContext;
         // Never wait for the lock: a client's write holds it while it waits for this thread. What has changed is still
         // different from what was reported, so it goes out at the next step.
@@ -156,14 +171,13 @@ public sealed class OpcUaProtocolAdapter(string endpointUrl) : IProtocolAdapter,
         {
             foreach ((MachineAlarm alarm, AlarmConditionState condition) in alarms.Values)
             {
-                bool isActive = active.Contains(alarm.Name);
-                if (isActive != condition.ActiveState.Id.Value)
-                {
-                    condition.SetActiveState(context, isActive);
-                    if (isActive) condition.SetAcknowledgedState(context, false);
-                }
-                // An acknowledgement by a client is a change too: the SDK records it but does not notify it here.
-                var now = (isActive, condition.AckedState.Id.Value);
+                if (book.Find(alarm.Name) is not { } state) continue;
+                bool isActive = state.Active;
+                if (isActive != condition.ActiveState.Id.Value) condition.SetActiveState(context, isActive);
+                if (state.Acknowledged != condition.AckedState.Id.Value)
+                    condition.SetAcknowledgedState(context, state.Acknowledged);
+                // An acknowledgement, from here or from the studio, is a change to notify too.
+                var now = (isActive, state.Acknowledged);
                 if (now == reported.GetValueOrDefault(alarm.Name, (false, true))) continue;
                 reported[alarm.Name] = now;
                 condition.Retain.Value = isActive || !condition.AckedState.Id.Value;

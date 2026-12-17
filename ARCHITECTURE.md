@@ -30,7 +30,8 @@ checks. `SimHostLib.ScenarioPlayer` checks the whole file against the machine be
 the simulation thread before the step in which it is due.
 
 The conveyor script also declares its alarms and computes which are active (`Alarms.Active`), from trips and measured
-values only. `OpcUaProtocolAdapter` turns any `IAlarmingMachine` into OPC UA alarm conditions.
+values only. The host keeps active and acknowledged state in an `AlarmBook`, read by the studio and by
+`OpcUaProtocolAdapter`, which shows it as OPC UA alarm conditions and writes client acknowledgements back to it.
 
 ## Protocol hosting and security
 
