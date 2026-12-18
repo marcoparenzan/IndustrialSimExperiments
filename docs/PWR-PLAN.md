@@ -1,0 +1,115 @@
+# Plan: a generation III pressurised water reactor as a sample
+
+Status: plan, written 2026-12-18. Nothing of it is in `ops/` yet. A throw-away prototype of the core physics ran outside
+the repository (see "What the prototype showed").
+
+## Purpose
+
+A sample machine for the courses: the equations of a nuclear plant written as MatSharp scripts that a student can read and
+change, with trips, alarms, repeatable scenarios and a synoptic, on the machinery that already exists in Sim
+(`ops/machines/<name>/machine.m`, components, alarms, scenarios, OPC UA, MQTT).
+
+A generation III design is chosen for its **passive safety**: after a trip the core is cooled by gravity and natural
+circulation, without pumps or AC power. That makes loss of power a good exercise instead of a disaster.
+
+## What it is not
+
+A qualitative teaching model with generic, public, textbook-level numbers. It is **not** a validated plant model, it is
+not based on data of a real plant, and it must not be used for any safety, licensing or operational decision. The HMI,
+the README of the machine and the lesson say so in plain words. Name: `pwr` (the existing `reactor` machine is the
+chemical reactor of the OPC UA course).
+
+## Physics, in stages
+
+All equations stay in scripts; C# only does orchestration, protocols and validation (see [EXTENDING.md](../EXTENDING.md)).
+
+**Stage 1: core (component `core`)**
+
+- Point kinetics with six delayed neutron groups, written as `dx/dt = A x`, `x = [n; C1..C6]`. With the reactivity constant
+  in a step, `x(t+dt) = expm(A dt) x` is exact, so the stiff system needs no small steps.
+- Reactivity = control rods + fuel temperature feedback + moderator temperature feedback (both negative).
+- Decay heat: three groups, power fractions that sum to about 6.6 % at equilibrium.
+- Two-node thermal model (fuel, coolant) with a coolant flow.
+- Scram: rods in at once; the only way to switch it off again is an explicit reset after the conditions clear.
+
+**Stage 2: plant (components `primary`, `steamgen`, `turbine`)**
+
+Pressuriser (pressure and level), steam generator, turbine and generator as a lumped model, feedwater. Protection system
+with trips: high neutron flux, high pressure, low pressuriser level, high coolant temperature, low feedwater.
+
+**Stage 3: passive safety (component `passive`)**
+
+Passive residual heat removal (a heat exchanger in a water tank, driven by natural circulation, opened by the trip or by
+loss of power) and a core make-up tank. Station blackout: no AC power, pumps stop, trip, passive cooling takes over.
+
+**Left out on purpose** (listed as open points of the machine): xenon and boron in the first version, spatial effects,
+containment, two-phase flow details. They can become later lessons.
+
+## What the prototype showed
+
+A script of about fifty lines, `D:\Dev\BuildArtifacts\tmp\pwr\kinetics.m`, outside the repository, ran stage 1 on the
+MatSharp tool (`0.1.1-net11-preview.5`, the version installed on this machine; Sim uses the interpreter preview.11, so
+the costs are to be measured again inside Sim):
+
+| Check | Result |
+| --- | --- |
+| Cost of one step with `expm` of a 7 x 7 matrix, rebuilt every step | about 0.05 ms (39 000 steps in 1.9 s) |
+| Steady state at full power | no drift: power 1.00000 and temperatures constant |
+| Scram at 300 s with about -8 % rods | neutron power 0.06 one second later, 0.0001 after five minutes |
+| Total power at 1 s / 30 s / 30 min / 65 min after the scram | 12 % / 7 % / 2.0 % / 1.2 % of nominal |
+| Eigenvalues at zero reactivity | one at 0 and the others negative, slowest -0.0124 and fastest -325 per second |
+
+The time limit of 2 s per call is far away. Not checked yet: convergence of the thermal part against the step size
+(0.1 s used), and how the vector of delayed neutron groups travels over OPC UA.
+
+Two mistakes of mine in the first runs are worth a note for the lesson: a coolant capacity off by a factor of 4000, and an
+initial state that was not an equilibrium. Both gave a "reactor" that drifted or exploded, which the tests below catch.
+
+## Tags, commands, alarms
+
+- Tags (prefix `PWR1.`): `Power` (thermal, MW), `NeutronPower` (fraction), `Reactivity` (pcm), `RodPosition` (%),
+  `FuelTemp`, `CoolantTempHot`, `CoolantTempCold`, `DecayHeat` (fraction), `Scrammed`, `PassiveCooling`; with stage 2:
+  `Pressure`, `PressuriserLevel`, `SteamPressure`, `ElectricPower`, `OffsitePower`.
+- Commands: `SetRodTarget(position)`, `Scram`, `ResetScram`, and later `LoseOffsitePower`, `RestoreOffsitePower`.
+- Alarms through the existing alarm book: high flux, high fuel temperature, scram, loss of offsite power, passive cooling
+  active. Limits are named settings, not constants in the equations.
+
+## Scenarios (repeatable, like the conveyor and the cold room)
+
+1. Normal start-up to full power and back.
+2. Rod withdrawal at power: the feedback limits it, the high-flux trip catches it.
+3. Loss of feedwater: trip on low level or high temperature.
+4. Station blackout: trip, pumps stop, passive cooling holds the temperatures.
+5. Scram and decay heat for one hour: the curve of the lesson.
+
+## Tests
+
+No golden traces from a real plant exist, so the tests are physical properties:
+
+- the steady state holds (no drift beyond a stated tolerance);
+- energy balance of the thermal part;
+- the scram drops neutron power within seconds and the decay heat at one hour is between 1.0 % and 1.6 %;
+- the same result at step 0.1 s and at 0.01 s within a stated tolerance;
+- feedback signs: raising the temperature lowers the reactivity;
+- the trips fire at their limits, and a reset is refused while the condition still holds;
+- the three conveyor goldens and their tolerances are not touched.
+
+Then the usual gates of [EXTENDING.md](../EXTENDING.md): full solution tests, `course verify`, check-golden, and the
+benchmark.
+
+## Order of work
+
+1. Stage 1 as `ops/components/core` plus a minimal machine `pwr`, with the tests above and the synoptic of the core.
+2. Stage 2, with the trips and the alarms.
+3. Stage 3 and the station blackout scenario.
+4. Scenarios, the HMI and a course lesson ("The equations of a reactor in twenty lines").
+
+Each stage is committed on its own, with the documents (README, ARCHITECTURE, ROADMAP, OPENPOINTS) updated in the same
+change.
+
+## Open questions
+
+- How a vector tag (the delayed neutron groups) is shown over OPC UA and in the studio; the existing `Profile` tag of the
+  chemical reactor is a `double[]`, which suggests it works.
+- Whether the lesson belongs to the OPC UA course or to a new course on process models in MatSharp.
+- Whether a second file of generic parameters (a plant "datasheet" in JSON) is better than named settings in the script.
