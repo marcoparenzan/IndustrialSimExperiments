@@ -1,0 +1,8 @@
+{
+  "machine": "PWR1",
+  "name": "Scram and decay heat",
+  "description": "The operator scrams the reactor at full power. Neutron power falls within seconds; the decay heat falls slowly and is still about one percent of nominal an hour later.",
+  "events": [
+    { "at": 10, "command": "Scram", "arguments": {} }
+  ]
+}

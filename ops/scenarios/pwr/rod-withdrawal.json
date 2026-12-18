@@ -1,0 +1,11 @@
+{
+  "machine": "PWR1",
+  "name": "Uncontrolled rod withdrawal",
+  "description": "The rod drive withdraws the rods on its own. Negative feedback limits the rise, the high-flux trip scrams the reactor, and the reset is refused until the fault is cleared.",
+  "events": [
+    { "at": 10, "command": "FaultRodWithdrawal", "arguments": { "severity": 1 } },
+    { "at": 40, "command": "ResetScram", "arguments": {} },
+    { "at": 45, "command": "ClearFaults", "arguments": {} },
+    { "at": 120, "command": "ResetScram", "arguments": {} }
+  ]
+}

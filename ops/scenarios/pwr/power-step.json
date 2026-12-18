@@ -1,0 +1,8 @@
+{
+  "machine": "PWR1",
+  "name": "Power step with the rods",
+  "description": "The rods are withdrawn by one percent: the power rises and settles by itself, because the temperature feedback is negative.",
+  "events": [
+    { "at": 10, "command": "SetRodTarget", "arguments": { "position": 91 } }
+  ]
+}

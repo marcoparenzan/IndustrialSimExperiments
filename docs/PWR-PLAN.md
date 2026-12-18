@@ -1,7 +1,7 @@
 # Plan: a generation III pressurised water reactor as a sample
 
-Status: plan, written 2026-12-18. Nothing of it is in `ops/` yet. A throw-away prototype of the core physics ran outside
-the repository (see "What the prototype showed").
+Status: plan written 2026-12-18. **Stage 1 (the core) is written and tested, not yet committed** (2026-12-18, see "Stage 1:
+what was built"). Stages 2 to 4 are not started.
 
 ## Purpose
 
@@ -23,7 +23,7 @@ chemical reactor of the OPC UA course).
 
 All equations stay in scripts; C# only does orchestration, protocols and validation (see [EXTENDING.md](../EXTENDING.md)).
 
-**Stage 1: core (component `core`)**
+**Stage 1: core**
 
 - Point kinetics with six delayed neutron groups, written as `dx/dt = A x`, `x = [n; C1..C6]`. With the reactivity constant
   in a step, `x(t+dt) = expm(A dt) x` is exact, so the stiff system needs no small steps.
@@ -65,12 +65,30 @@ The time limit of 2 s per call is far away. Not checked yet: convergence of the 
 Two mistakes of mine in the first runs are worth a note for the lesson: a coolant capacity off by a factor of 4000, and an
 initial state that was not an equilibrium. Both gave a "reactor" that drifted or exploded, which the tests below catch.
 
-## Tags, commands, alarms
+## Stage 1: what was built
 
-- Tags (prefix `PWR1.`): `Power` (thermal, MW), `NeutronPower` (fraction), `Reactivity` (pcm), `RodPosition` (%),
-  `FuelTemp`, `CoolantTempHot`, `CoolantTempCold`, `DecayHeat` (fraction), `Scrammed`, `PassiveCooling`; with stage 2:
+- `ops/machines/pwr/machine.m`: everything of stage 1 in one file with the prefix `pwr_`, like the `solar` machine. A
+  separate `ops/components/core` would be loaded by every machine; it can be split out when stage 2 needs to share it.
+- `ops/machines/pwr/hmi/pwr.json` and `pwr.svg`: a first panel (labels, three buttons). **Not opened in a browser yet**:
+  the positions of the labels on the drawing are a guess.
+- `ops/scenarios/pwr/`: `scram-decay-heat`, `rod-withdrawal`, `power-step` (the field `machine` is `PWR1`).
+- `src/IndustrialSim.Tests/IndustrialSim.Tests/PwrMachineTests.cs`: 10 tests. Steady state and energy balance; scram and
+  decay heat (5 to 10 % of nominal at 30 s, 1.0 to 1.6 % at one hour); negative feedback limits a power rise; step size 0.1
+  s against 0.01 s within 0.2 %; the high-flux trip, with the reset refused until the fault is cleared; reset refused
+  while neutron power is high; rod range check; the three scenarios play without errors.
+- Cost: about 0.08 ms per tick of 0.01 s with the MatSharp tool; to be measured with `scripts benchmark` inside Sim.
+- Rods: 90 % withdrawn is critical at full power, worth 5000 pcm over the whole travel, 1 %/s normally, 50 %/s on a scram.
+- A **refused reset is not an error**: commands run inside the step, and an error there stops the machine. The tag
+  `Machine.ResetBlockedBy` says why (`RodFaultActive`, `HighFlux`, `NeutronPowerNotLow`).
+
+## Tags, commands, alarms (as planned; stage 1 has the core, rods, trip and alarm tags)
+
+- Tags of stage 1 (the machine is `PWR1`): `Core.NeutronPower`, `Core.ThermalPower` (MW), `Core.DecayHeat`, `Core.Reactivity`
+  (pcm), `Core.FuelTemperature`, `Core.CoolantTemperature`, `Rods.Position`, `Rods.Target`, `Machine.Scrammed`,
+  `Machine.ActiveTrip`, `Machine.ResetBlockedBy`, `Faults.Active`, `Alarms.Active`. Planned for later: `PassiveCooling`,
   `Pressure`, `PressuriserLevel`, `SteamPressure`, `ElectricPower`, `OffsitePower`.
-- Commands: `SetRodTarget(position)`, `Scram`, `ResetScram`, and later `LoseOffsitePower`, `RestoreOffsitePower`.
+- Commands: `SetRodTarget(position)`, `Scram`, `ResetScram`, `FaultRodWithdrawal(severity)`, `ClearFaults`, and later
+  `LoseOffsitePower`, `RestoreOffsitePower`.
 - Alarms through the existing alarm book: high flux, high fuel temperature, scram, loss of offsite power, passive cooling
   active. Limits are named settings, not constants in the equations.
 
