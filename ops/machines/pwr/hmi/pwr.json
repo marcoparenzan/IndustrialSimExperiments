@@ -5,22 +5,22 @@
   "background": "pwr.svg",
   "source": "local",
   "labels": [
-    { "node": "Core.NeutronPower", "caption": "Neutron power", "unit": "fraction", "x": 50, "y": 28, "format": "F4" },
-    { "node": "Core.ThermalPower", "caption": "Thermal power", "unit": "MW", "x": 50, "y": 38, "format": "F0" },
-    { "node": "Core.DecayHeat", "caption": "Decay heat", "unit": "fraction", "x": 50, "y": 48, "format": "F4" },
-    { "node": "Core.Reactivity", "caption": "Reactivity", "unit": "pcm", "x": 50, "y": 58, "format": "F1" },
-    { "node": "Core.FuelTemperature", "caption": "Fuel", "unit": "degC", "x": 50, "y": 68, "format": "F1" },
-    { "node": "Core.CoolantTemperature", "caption": "Coolant", "unit": "degC", "x": 50, "y": 78, "format": "F1" },
-    { "node": "Rods.Position", "caption": "Rods withdrawn", "unit": "percent", "x": 12, "y": 22, "format": "F1" },
-    { "node": "Rods.Target", "caption": "Rod target", "unit": "percent", "x": 12, "y": 32, "format": "F1" },
-    { "node": "Machine.ActiveTrip", "caption": "Trip", "unit": "", "x": 82, "y": 22 },
-    { "node": "Machine.ResetBlockedBy", "caption": "Reset blocked by", "unit": "", "x": 82, "y": 32 },
-    { "node": "Faults.Active", "caption": "Faults", "unit": "", "x": 82, "y": 42 },
-    { "node": "Alarms.Active", "caption": "Alarms", "unit": "", "x": 82, "y": 52 }
+    { "node": "Core.NeutronPower", "caption": "Neutron power", "unit": "fraction", "x": 11, "y": 46, "format": "F4" },
+    { "node": "Core.ThermalPower", "caption": "Thermal power", "unit": "MW", "x": 11, "y": 56, "format": "F0" },
+    { "node": "Core.DecayHeat", "caption": "Decay heat", "unit": "fraction", "x": 11, "y": 66, "format": "F4" },
+    { "node": "Core.Reactivity", "caption": "Reactivity", "unit": "pcm", "x": 11, "y": 76, "format": "F1" },
+    { "node": "Core.FuelTemperature", "caption": "Fuel", "unit": "degC", "x": 11, "y": 86, "format": "F1" },
+    { "node": "Core.CoolantTemperature", "caption": "Coolant", "unit": "degC", "x": 86, "y": 8, "format": "F1" },
+    { "node": "Rods.Position", "caption": "Rods withdrawn", "unit": "percent", "x": 11, "y": 8, "format": "F1" },
+    { "node": "Rods.Target", "caption": "Rod target", "unit": "percent", "x": 11, "y": 18, "format": "F1" },
+    { "node": "Machine.ActiveTrip", "caption": "Trip", "unit": "", "x": 86, "y": 18 },
+    { "node": "Machine.ResetBlockedBy", "caption": "Reset blocked by", "unit": "", "x": 86, "y": 46 },
+    { "node": "Faults.Active", "caption": "Faults", "unit": "", "x": 86, "y": 56 },
+    { "node": "Alarms.Active", "caption": "Alarms", "unit": "", "x": 86, "y": 66 }
   ],
   "commands": [
-    { "caption": "Scram", "method": "Scram", "x": 82, "y": 70 },
-    { "caption": "Reset scram", "method": "ResetScram", "x": 82, "y": 80 },
-    { "caption": "Clear faults", "method": "ClearFaults", "x": 82, "y": 90 }
+    { "caption": "Scram", "method": "Scram", "x": 86, "y": 76 },
+    { "caption": "Reset scram", "method": "ResetScram", "x": 86, "y": 85 },
+    { "caption": "Clear faults", "method": "ClearFaults", "x": 86, "y": 94 }
   ]
 }
