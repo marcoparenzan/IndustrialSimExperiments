@@ -249,7 +249,7 @@ public sealed class PwrMachineTests
         double before = plant.Number("Secondary.SteamGeneratorLevel");
         plant.Run(30.0, 0.1);
         Assert.True(plant.Number("Secondary.SteamGeneratorLevel") < before - 5.0, "the level falls");
-        Assert.Equal("", plant.Text("Machine.ActiveTrip"));
+        Assert.True(plant.Text("Machine.ActiveTrip") == "", $"trip {plant.Text("Machine.ActiveTrip")}, blocked by {plant.Text("Machine.ResetBlockedBy")}, level {plant.Number("Secondary.SteamGeneratorLevel"):F1}, pressure {plant.Number("Primary.Pressure"):F2}, pzr level {plant.Number("Primary.PressurizerLevel"):F1}");
         for (int i = 0; i < 3000 && plant.Text("Machine.ActiveTrip") == ""; i++) plant.Step(0.1);
         Assert.Equal("LowSteamGeneratorLevel", plant.Text("Machine.ActiveTrip"));
         Assert.InRange(plant.Time, 40.0, 100.0);
@@ -258,14 +258,16 @@ public sealed class PwrMachineTests
         plant.Run(30.0, 0.1);
         plant.Command("ResetScram");
         plant.Run(0.1);
-        Assert.Equal("LowSteamGeneratorLevel", plant.Text("Machine.ResetBlockedBy"));
+        Assert.Equal("PassiveCoolingActive", plant.Text("Machine.ResetBlockedBy")); // the low level opened the passive cooling
 
         plant.Command("ClearFaults");
         plant.Run(900.0, 0.1);
         Assert.True(plant.Number("Secondary.SteamGeneratorLevel") > 45.0, "the controller refills the steam generator");
+        plant.Command("ResetPassiveCooling");
+        plant.Run(0.1);
         plant.Command("ResetScram");
         plant.Run(0.1);
-        Assert.Equal("", plant.Text("Machine.ActiveTrip"));
+        Assert.True(plant.Text("Machine.ActiveTrip") == "", $"trip {plant.Text("Machine.ActiveTrip")}, blocked by {plant.Text("Machine.ResetBlockedBy")}, level {plant.Number("Secondary.SteamGeneratorLevel"):F1}, pressure {plant.Number("Primary.Pressure"):F2}, pzr level {plant.Number("Primary.PressurizerLevel"):F1}, n {plant.Number("Core.NeutronPower"):E2}");
     }
 
     [Fact]
@@ -276,6 +278,112 @@ public sealed class PwrMachineTests
         Assert.False(plant.Command("SetLoad", -5.0, "percent").IsGood);
     }
 
+    [Fact]
+    public void StationBlackoutIsRiddenOutByPassiveCoolingWithoutRecriticality()
+    {
+        using var plant = new Plant();
+        plant.Run(5.0);
+        Assert.True(plant.Command("FaultOffsitePowerLoss", 1.0, "severity").IsGood);
+        plant.Run(10.0, 0.1);
+        Assert.Equal("LowCoolantFlow", plant.Text("Machine.ActiveTrip"));
+        Assert.Equal(0.0, plant.Number("Plant.OffsitePower"));
+        Assert.Equal(1.0, plant.Number("Passive.Active"));
+        Assert.True(plant.Number("Passive.HeatRemoval") > 100.0, "the tank takes the heat without any pump");
+        Assert.True(plant.Number("Primary.FlowFraction") < 0.7, "the pumps coast down");
+        plant.Run(110.0, 0.1);
+        Assert.InRange(plant.Number("Primary.FlowFraction"), 0.01, 0.15); // natural circulation
+        Assert.Equal(0.0, plant.Number("Turbine.Valve"));
+        Assert.Equal(0.0, plant.Number("Secondary.FeedwaterFlow"));
+
+        double maxNeutronPower = 0.0, maxReactivity = double.MinValue, maxFuel = 0.0;
+        for (int i = 0; i < 14400; i++)
+        {
+            plant.Step(1.0);
+            if (plant.Time > 300.0) maxNeutronPower = Math.Max(maxNeutronPower, plant.Number("Core.NeutronPower"));
+            maxReactivity = Math.Max(maxReactivity, plant.Number("Core.Reactivity"));
+            maxFuel = Math.Max(maxFuel, plant.Number("Core.FuelTemperature"));
+        }
+        Assert.True(maxNeutronPower < 1.0e-3, "the core stays subcritical while it cools");
+        Assert.True(maxReactivity < -1000.0, $"shutdown margin kept, worst {maxReactivity:F0} pcm");
+        Assert.True(maxFuel < 450.0);
+        Assert.InRange(plant.Number("Core.FuelTemperature"), 90.0, 200.0); // four hours of cooling
+        Assert.Equal(100.0, plant.Number("Passive.TankTemperature"), 1e-9); // the tank boils
+        Assert.InRange(plant.Number("Passive.TankInventory"), 70.0, 97.0);
+        Assert.Contains("PassiveTankBoiling", plant.Text("Alarms.Active"));
+        Assert.Equal(-3000.0, plant.Number("Passive.BoronReactivity"), 1e-6);
+    }
+
+    [Fact]
+    public void ResetNeedsThePassiveCoolingToBeServicedAndPowerToBeBack()
+    {
+        using var plant = new Plant();
+        plant.Run(5.0);
+        plant.Command("FaultOffsitePowerLoss", 1.0, "severity");
+        plant.Run(600.0, 0.1);
+        plant.Command("ClearFaults");
+        plant.Run(120.0, 0.1);
+        plant.Command("ResetScram");
+        plant.Run(0.1);
+        Assert.Equal("PassiveCoolingActive", plant.Text("Machine.ResetBlockedBy"));
+        Assert.Equal(ScriptedMachineStatus.Running, plant.Machine.Status);
+
+        plant.Command("ResetPassiveCooling");
+        plant.Run(0.1);
+        Assert.Equal(0.0, plant.Number("Passive.Active"));
+        Assert.Equal(100.0, plant.Number("Passive.TankInventory"));
+        Assert.Equal(40.0, plant.Number("Passive.TankTemperature"));
+        Assert.Equal(0.0, plant.Number("Passive.BoronReactivity"));
+        Assert.Equal(295.0, plant.Number("Core.AverageTemperature"), 1.0); // hot standby
+        plant.Command("ResetScram");
+        plant.Run(0.1);
+        Assert.Equal("", plant.Text("Machine.ActiveTrip"));
+        Assert.Equal("", plant.Text("Machine.ResetBlockedBy"));
+    }
+
+    [Fact]
+    public void PassiveServiceIsRefusedWhileOffsitePowerIsLostOrTheReactorRuns()
+    {
+        using var plant = new Plant();
+        plant.Run(5.0);
+        plant.Command("ResetPassiveCooling");
+        plant.Run(0.1);
+        Assert.Equal("ReactorNotShutDown", plant.Text("Machine.ResetBlockedBy"));
+        plant.Command("FaultOffsitePowerLoss", 1.0, "severity");
+        plant.Run(600.0, 0.1);
+        plant.Command("ResetPassiveCooling");
+        plant.Run(0.1);
+        Assert.Equal("OffsitePowerLost", plant.Text("Machine.ResetBlockedBy"));
+        Assert.Equal(1.0, plant.Number("Passive.Active"));
+        Assert.Equal(ScriptedMachineStatus.Running, plant.Machine.Status);
+    }
+
+    [Fact]
+    public void FeedwaterLossAlsoOpensThePassiveCooling()
+    {
+        using var plant = new Plant();
+        plant.Run(5.0);
+        plant.Command("FaultFeedwaterLoss", 1.0, "severity");
+        for (int i = 0; i < 3000 && plant.Text("Machine.ActiveTrip") == ""; i++) plant.Step(0.1);
+        Assert.Equal("LowSteamGeneratorLevel", plant.Text("Machine.ActiveTrip"));
+        plant.Run(30.0, 0.1);
+        Assert.Equal(1.0, plant.Number("Passive.Active"));
+        plant.Run(1800.0, 0.1);
+        Assert.True(plant.Number("Core.CoolantTemperature") < 250.0, "the decay heat has a sink");
+        Assert.True(plant.Number("Primary.Pressure") < 16.4, "no pressure runaway");
+    }
+
+    [Fact]
+    public void ManualPassiveCoolingScramsAndOpensTheTank()
+    {
+        using var plant = new Plant();
+        plant.Run(5.0);
+        Assert.True(plant.Command("ActivatePassiveCooling").IsGood);
+        plant.Run(5.0, 0.1);
+        Assert.Equal(1.0, plant.Number("Machine.Scrammed"));
+        Assert.Equal(1.0, plant.Number("Passive.Active"));
+        Assert.True(plant.Number("Passive.HeatRemoval") > 0.0);
+    }
+
     [Theory]
     [InlineData("scram-decay-heat", 120.0)]
     [InlineData("rod-withdrawal", 200.0)]
@@ -283,6 +391,7 @@ public sealed class PwrMachineTests
     [InlineData("load-follow", 900.0)]
     [InlineData("turbine-trip", 200.0)]
     [InlineData("feedwater-loss", 600.0)]
+    [InlineData("station-blackout", 1200.0)]
     public void ShippedScenariosPlayWithoutErrors(string name, double seconds)
     {
         using var machine = new ScriptedMachine(Ops(), "pwr");

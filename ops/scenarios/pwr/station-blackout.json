@@ -1,0 +1,9 @@
+{
+  "machine": "PWR1",
+  "name": "Station blackout",
+  "description": "All offsite AC power is lost. The pumps coast down, the reactor trips on low flow, the borated injection and the passive cooling tank take over without any pump or AC power. After about an hour the tank boils; the plant keeps cooling for days. Power returns after four hours.",
+  "events": [
+    { "at": 10, "command": "FaultOffsitePowerLoss", "arguments": { "severity": 1 } },
+    { "at": 14400, "command": "ClearFaults", "arguments": {} }
+  ]
+}

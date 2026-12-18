@@ -1,7 +1,7 @@
 # Plan: a generation III pressurised water reactor as a sample
 
-Status: plan written 2026-12-18. **Stage 1 (the core) is committed. Stage 2 (the plant) is written and tested, not yet
-committed** (2026-12-18, see "Stage 2: what was built"). Stage 3 (passive safety) and the lesson are not started.
+Status: plan written 2026-12-18. **Stages 1 (core) and 2 (plant) are committed. Stage 3 (passive safety) is written and
+tested, not yet committed** (2026-12-18, see "Stage 3: what was built"). The lesson is not written.
 
 ## Purpose
 
@@ -109,7 +109,33 @@ Same file, `ops/machines/pwr/machine.m`, with the equations of the plant in the 
   valve that only caps the pressure, and no containment. After a loss of feedwater the plant has no way to remove decay heat
   once the steam generator is empty: that is the case for the passive cooling of stage 3.
 
-## Tags, commands, alarms (as planned; stages 1 and 2 are listed above)
+## Stage 3: what was built
+
+- **Offsite power:** `FaultOffsitePowerLoss` (and `ClearFaults` to bring it back). Without it the coolant pumps coast down
+  (time constant 20 s) to natural circulation, `0.15 (P/Pnom)^(1/3)`; feedwater and the turbine stop; the reactor trips on
+  low flow (87 %) within a few seconds.
+- **Passive cooling:** opens at the trip when offsite power is lost, at a trip on low steam generator level, or by hand
+  (`ActivatePassiveCooling`, which also scrams). A heat exchanger from the hot leg (1.2 MW/K) into a tank of 1900 t of water
+  at 40 degC. The tank warms; at 100 degC it boils and loses water (about 1 % an hour at 35 MW), and the heat exchanger
+  loses capacity below 10 % inventory.
+- **Boron:** a core makeup tank ramps in -3000 pcm over 60 s when the passive cooling opens. It is needed: cooling the core
+  adds positive reactivity (the temperature coefficients are negative), and without it the core would return to critical.
+- **Service:** `ResetPassiveCooling` refills the tank, removes the boron and puts the loop back at hot standby (295 degC,
+  15.5 MPa). The heat-up with the pumps is **not modelled**; this is a shortcut and is refused while the reactor is not shut
+  down or offsite power is lost. `ResetScram` is blocked (`PassiveCoolingActive`) until then.
+- **Scenario:** `station-blackout` (power lost for four hours).
+- **Tests (now 25):** the blackout over four hours: trip on low flow, flow in the natural circulation band, no recriticality
+  (neutron power below 1e-3 after 5 minutes, reactivity below -1000 pcm throughout, fuel never above 450 degC), tank boiling
+  with 70 to 97 % left, boron at -3000 pcm; the service and reset sequence; passive cooling after a feedwater loss; manual
+  actuation; refusals.
+- **Panel:** the tank is drawn on the loop, with offsite power, passive cooling, heat, tank temperature and water, boron, and
+  buttons for the manual actuation and the service. Opened in the studio with the passive cooling started by hand; the
+  blackout scenario was not watched in the panel.
+- **Known artifact:** at very low flow the hot leg can read below the cold leg, because the passive heat exchanger takes the
+  heat at the hot leg node and the model does not resolve the two legs under natural circulation.
+- **Not modelled:** loss of coolant, containment, tank cooling by the containment, and long-term water make-up.
+
+## Tags, commands, alarms (as planned; stages 1 to 3 are listed above)
 
 - Tags of stage 1 (the machine is `PWR1`): `Core.NeutronPower`, `Core.ThermalPower` (MW), `Core.DecayHeat`, `Core.Reactivity`
   (pcm), `Core.FuelTemperature`, `Core.CoolantTemperature`, `Rods.Position`, `Rods.Target`, `Machine.Scrammed`,

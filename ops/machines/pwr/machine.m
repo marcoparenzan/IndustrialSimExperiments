@@ -1,4 +1,5 @@
-% A generic pressurised water reactor: the core (stage 1) and the plant around it (stage 2) of docs/PWR-PLAN.md.
+% A generic pressurised water reactor: the core (stage 1), the plant around it (stage 2) and passive safety (stage 3)
+% of docs/PWR-PLAN.md.
 % A teaching model with generic textbook numbers. It is NOT a validated plant model and must not be used for any
 % safety, licensing or operational decision.
 %
@@ -16,6 +17,11 @@
 %                    dL/dt = (feedwater - steam) / fillTime  steam generator level; the feedwater controller holds 50 %
 %   pressuriser      dP/dt = (P0 + kP (Tavg - Tavg0) - P) / tauP,   level 50 % + kL (Tavg - Tavg0)   (a lumped surge model)
 %   turbine          electric power = efficiency x steam heat; the valve follows the load demand at a limited speed
+%   pumps            with offsite power the flow goes to nominal; without it the flow coasts down to natural circulation,
+%                    nat = 0.15 (P / Pnom)^(1/3)
+%   passive cooling  Qp = UAp (Th - Ttank) (a heat exchanger in a water tank, gravity driven); Ct dTtank/dt = Qp;
+%                    at 100 degC the tank boils and loses mass: dM/dt = - Qp / hfg. Borated water from the core makeup
+%                    tank ramps in a negative reactivity, because cooling the core adds positive reactivity.
 function component = pwr_component()
     settings = struct( ...
         'nominalPowerW', 3400.0e6, 'generationTime', 2.0e-5, ...
@@ -28,6 +34,8 @@ function component = pwr_component()
         'fluxTrip', 1.09, 'fuelTripC', 700.0, 'fluxAlarm', 1.04, 'fuelAlarmC', 650.0, 'resetFlux', 0.05, ...
         'highPressureTrip', 16.6, 'lowPressureTrip', 13.2, 'highPressureAlarm', 16.2, 'lowPressurizerLevelTrip', 17.0, ...
         'lowSgLevelTrip', 30.0, 'lowSgLevelAlarm', 40.0, 'hotLegTripC', 335.0, 'hotLegAlarmC', 325.0, ...
+        'passiveUA', 1.2e6, 'tankCapacity', 8.0e9, 'tankMassKg', 1.9e6, 'tankStartC', 40.0, 'latentHeat', 2.26e6, ...
+        'boronRho', -0.03, 'boronRate', 0.0005, 'pumpStartTau', 5.0, 'coastTau', 20.0, 'naturalFlow', 0.15, 'lowFlowTrip', 0.87, ...
         'maxSubStep', 0.1);
     s = settings;
     BETA = sum(s.beta);
@@ -44,7 +52,8 @@ function component = pwr_component()
         'fuelC', fuelC, 'coolantC', coolantC, 'fuelRefC', fuelC, 'coldC', coldC, 'avgRefC', 0.5 * (coolantC + coldC), ...
         'tsatC', s.tsatNominalC, 'sgLevel', 50.0, 'feedwater', 1.0, 'steam', 1.0, 'pressure', s.pressureNominalMpa, ...
         'pressurizerLevel', 50.0, 'valve', 100.0, 'load', 100.0, 'flowFraction', 1.0, ...
-        'steamMpa', s.steamPressureNominalMpa, 'electricMw', s.efficiency * s.nominalPowerW / 1.0e6, ...
+        'boronPcm', 0.0, 'steamMpa', s.steamPressureNominalMpa, 'electricMw', s.efficiency * s.nominalPowerW / 1.0e6, ...
+        'offsite', logical(1), 'passive', logical(0), 'tankC', s.tankStartC, 'tankInventory', 100.0, 'boron', 0.0, 'passiveMw', 0.0, ...
         'feedwaterLoss', logical(0), 'turbineTrip', logical(0), 'relief', logical(0), ...
         'rodPos', 100.0 * s.rodCriticalPosition, 'rodTarget', 100.0 * s.rodCriticalPosition, 'rodFault', 0.0, 'rodAuto', logical(0), ...
         'rho', 0.0, 'powerW', s.nominalPowerW, 'decayHeat', sum(s.decayFraction), ...
@@ -65,6 +74,12 @@ function component = pwr_component()
         pwr_tag('Secondary.SteamGeneratorLevel', 'double', 'percent', 'state.sgLevel', 'Steam generator level'), ...
         pwr_tag('Secondary.SteamFlow', 'double', 'fraction', 'state.steam', 'Steam flow, 1 is nominal'), ...
         pwr_tag('Secondary.FeedwaterFlow', 'double', 'fraction', 'state.feedwater', 'Feedwater flow, 1 is nominal'), ...
+        pwr_tag('Plant.OffsitePower', 'logical', '', 'state.offsite', 'Offsite AC power is available'), ...
+        pwr_tag('Passive.Active', 'logical', '', 'state.passive', 'Passive cooling and borated injection are working'), ...
+        pwr_tag('Passive.HeatRemoval', 'double', 'MW', 'state.passiveMw', 'Heat taken by the passive heat exchanger'), ...
+        pwr_tag('Passive.TankTemperature', 'double', 'degC', 'state.tankC', 'Water in the passive cooling tank'), ...
+        pwr_tag('Passive.TankInventory', 'double', 'percent', 'state.tankInventory', 'Water left in the tank'), ...
+        pwr_tag('Passive.BoronReactivity', 'double', 'pcm', 'state.boronPcm', 'Reactivity of the injected boron'), ...
         pwr_tag('Turbine.Valve', 'double', 'percent', 'state.valve', 'Turbine control valve opening'), ...
         pwr_tag('Turbine.LoadDemand', 'double', 'percent', 'state.load', 'Load the operator asks for'), ...
         pwr_tag('Turbine.ElectricPower', 'double', 'MW', 'state.electricMw', 'Power to the grid'), ...
@@ -88,6 +103,9 @@ function component = pwr_component()
         pwr_command('AutoRods', 'Rods hold the average temperature to the load program', {}, @pwr_auto_rods), ...
         pwr_command('ManualRods', 'Rods stay where they are until SetRodTarget', {}, @pwr_manual_rods), ...
         pwr_command('SetLoad', 'Ask the turbine for a load, percent of nominal', loadInput, @pwr_set_load), ...
+        pwr_command('FaultOffsitePowerLoss', 'Offsite AC power is lost: pumps, feedwater and turbine stop', {pwr_severity()}, @pwr_fault_offsite), ...
+        pwr_command('ActivatePassiveCooling', 'Scram and open the passive cooling by hand', {}, @pwr_activate_passive), ...
+        pwr_command('ResetPassiveCooling', 'Service: refill the tank and remove the boron; only when the reactor is shut down', {}, @pwr_reset_passive), ...
         pwr_command('FaultFeedwaterLoss', 'The feedwater pumps stop', {pwr_severity()}, @pwr_fault_feedwater), ...
         pwr_command('FaultTurbineTrip', 'The turbine stops and its valve closes', {pwr_severity()}, @pwr_fault_turbine), ...
         pwr_command('FaultRodWithdrawal', 'The rod drive withdraws the rods on its own', {pwr_severity()}, @pwr_fault_withdrawal), ...
@@ -101,6 +119,10 @@ function component = pwr_component()
         pwr_alarm('Trip.LowPressurizerLevel', 900.0, 'Reactor tripped on low pressuriser level'), ...
         pwr_alarm('Trip.LowSteamGeneratorLevel', 900.0, 'Reactor tripped on low steam generator level'), ...
         pwr_alarm('Trip.HighCoolantTemperature', 900.0, 'Reactor tripped on high hot leg temperature'), ...
+        pwr_alarm('Trip.LowCoolantFlow', 900.0, 'Reactor tripped on low primary coolant flow'), ...
+        pwr_alarm('OffsitePowerLost', 800.0, 'Offsite AC power is lost'), ...
+        pwr_alarm('PassiveCoolingActive', 700.0, 'Passive cooling is removing the decay heat'), ...
+        pwr_alarm('PassiveTankBoiling', 600.0, 'The passive cooling tank is boiling and losing water'), ...
         pwr_alarm('Trip.TurbineTrip', 900.0, 'Reactor tripped: turbine stopped at power'), ...
         pwr_alarm('Trip.ManualScram', 700.0, 'Reactor scrammed by the operator'), ...
         pwr_alarm('PressureHigh', 500.0, 'Primary pressure above 16.2 MPa'), ...
@@ -151,7 +173,7 @@ function state = pwr_substep(state, h)
     avg = 0.5 * (state.coolantC + state.coldC);
     state.rho = s.rodWorth * (state.rodPos / 100.0 - s.rodCriticalPosition) ...
         + s.fuelCoefficient * (state.fuelC - state.fuelRefC) ...
-        + s.coolantCoefficient * (avg - state.avgRefC);
+        + s.coolantCoefficient * (avg - state.avgRefC) + state.boron;
     % kinetics: exact for a reactivity that is constant in the step
     state.A(1, 1) = (state.rho - sum(s.beta)) / s.generationTime;
     state.x = expm(state.A * h) * state.x;
@@ -162,10 +184,11 @@ function state = pwr_substep(state, h)
 
     % turbine: the valve follows the load demand slowly; a scram or a turbine trip closes it
     target = state.load;
-    if state.scrammed || state.turbineTrip, target = 0.0; end
+    stopped = state.scrammed || state.turbineTrip || ~state.offsite;
+    if stopped, target = 0.0; end
     gap = target - state.valve;
     move = min(abs(gap), s.valveSpeed * h);
-    if state.turbineTrip || state.scrammed, move = abs(gap); end
+    if stopped, move = abs(gap); end
     if gap < 0.0, move = -move; end
     state.valve = state.valve + move;
     % steam generator: heat from the primary side, steam taken by the valve and a dump that opens on high pressure
@@ -178,19 +201,39 @@ function state = pwr_substep(state, h)
     state.tsatC = state.tsatC + h * (qsg - s.nominalPowerW * steam) / s.secondaryCapacity;
     % feedwater holds the level unless the pumps are lost
     state.feedwater = 0.0;
-    if ~state.feedwaterLoss
+    if ~state.feedwaterLoss && state.offsite
         state.feedwater = min(1.2, max(0.0, steam + s.feedwaterGain * (50.0 - state.sgLevel)));
     end
     state.sgLevel = min(100.0, max(0.0, state.sgLevel + h * (state.feedwater - steam) * 100.0 / s.fillSeconds));
     state.steam = steam;
     state.steamMpa = ps;
     state.electricMw = s.efficiency * s.nominalPowerW * state.valve / 100.0 * pratio / 1.0e6;
+    % pumps: nominal with offsite power, otherwise a coast down to natural circulation
+    if state.offsite
+        state.flowFraction = state.flowFraction + h * (1.0 - state.flowFraction) / s.pumpStartTau;
+    else
+        natural = s.naturalFlow * max(power / s.nominalPowerW, 0.0) ^ (1.0 / 3.0);
+        state.flowFraction = state.flowFraction + h * (natural - state.flowFraction) / s.coastTau;
+    end
+    % passive cooling: a heat exchanger from the hot leg into a water tank; the core makeup tank adds boron
+    qp = 0.0;
+    if state.passive
+        capacity = min(1.0, state.tankInventory / 10.0);
+        qp = s.passiveUA * capacity * max(0.0, state.coolantC - state.tankC);
+        state.boron = max(s.boronRho, state.boron - s.boronRate * h);
+        if state.tankC < 100.0
+            state.tankC = min(100.0, state.tankC + h * qp / s.tankCapacity);
+        else
+            state.tankInventory = max(0.0, state.tankInventory - h * 100.0 * qp / (s.latentHeat * s.tankMassKg));
+        end
+    end
+    state.passiveMw = qp / 1.0e6;
     % primary loop: core, then the cold leg that carries the steam generator duty
     conductance = s.nominalPowerW / s.fuelToCoolantK;
     flow = state.flowFraction * s.nominalPowerW / s.coolantRiseK;
     state.fuelC = state.fuelC + h * (power - conductance * (state.fuelC - state.coolantC)) / s.fuelCapacity;
     state.coolantC = state.coolantC + h * (conductance * (state.fuelC - state.coolantC) ...
-        - flow * (state.coolantC - state.coldC)) / s.coolantCapacity;
+        - flow * (state.coolantC - state.coldC) - qp) / s.coolantCapacity;
     state.coldC = state.coldC + h * (flow * (state.coolantC - state.coldC) - qsg) / s.primaryCapacity;
     state.powerW = power;
     % pressuriser: lumped surge model, pressure follows the average temperature; the relief valve caps it
@@ -208,6 +251,7 @@ function state = pwr_derive(state)
     state.rhoPcm = state.rho * 1.0e5;
     state.decayHeat = sum(state.decay);
     state.avgC = 0.5 * (state.coolantC + state.coldC);
+    state.boronPcm = state.boron * 1.0e5;
 end
 
 function cause = pwr_trip_cause(state)
@@ -219,6 +263,8 @@ function cause = pwr_trip_cause(state)
         cause = 'HighFuelTemperature';
     elseif state.coolantC > s.hotLegTripC
         cause = 'HighCoolantTemperature';
+    elseif state.flowFraction < s.lowFlowTrip
+        cause = 'LowCoolantFlow';
     elseif state.pressure > s.highPressureTrip
         cause = 'HighPressure';
     elseif state.pressure < s.lowPressureTrip
@@ -238,10 +284,15 @@ function state = pwr_protect(state)
         cause = pwr_trip_cause(state);
         if ~isempty(cause)
             state.trip = cause;
+            % the heat sink is lost with the steam generator: the passive cooling opens at the trip
+            if strcmp(cause, 'LowSteamGeneratorLevel'), state.passive = logical(1); end
             state.scrammed = logical(1);
             state.rodAuto = logical(0);
             state.rodTarget = 0.0;
         end
+    end
+    if ~state.passive && state.scrammed && ~state.offsite
+        state.passive = logical(1);
     end
     text = '';
     if ~isempty(state.trip), text = ['Trip.' state.trip ' ']; end
@@ -252,11 +303,51 @@ function state = pwr_protect(state)
     if state.sgLevel < s.lowSgLevelAlarm, text = [text 'SteamGeneratorLevelLow ']; end
     if state.coolantC > s.hotLegAlarmC, text = [text 'HotLegTemperatureHigh ']; end
     if state.turbineTrip, text = [text 'TurbineTripped ']; end
+    if ~state.offsite, text = [text 'OffsitePowerLost ']; end
+    if state.passive, text = [text 'PassiveCoolingActive ']; end
+    if state.passive && state.tankC >= 100.0, text = [text 'PassiveTankBoiling ']; end
     state.activeAlarms = strtrim(text);
 end
 
 function state = pwr_set_load(state, arguments)
     state.load = arguments.percent;
+end
+
+function state = pwr_fault_offsite(state, arguments)
+    state.offsite = arguments.severity <= 0.0;
+    state = pwr_update_faults(state);
+end
+
+function state = pwr_activate_passive(state, arguments)
+    state = pwr_scram(state, arguments);
+    state.passive = logical(1);
+end
+
+% Service action: refill the tank, remove the boron and bring the loop back to hot standby. The heat-up with the pumps is
+% not modelled, so this is a shortcut. Only with the reactor shut down and offsite power back.
+function state = pwr_reset_passive(state, arguments)
+    s = state.settings;
+    reason = '';
+    if ~(state.scrammed && state.n < s.resetFlux)
+        reason = 'ReactorNotShutDown';
+    elseif ~state.offsite
+        reason = 'OffsitePowerLost';
+    end
+    state.blockedBy = reason;
+    if isempty(reason)
+        state.passive = logical(0);
+        state.boron = 0.0;
+        state.tankC = s.tankStartC;
+        state.tankInventory = 100.0;
+        state.passiveMw = 0.0;
+        state.coolantC = state.avgRefC;
+        state.coldC = state.avgRefC;
+        state.fuelC = state.avgRefC;
+        state.tsatC = state.avgRefC - 5.0;
+        state.flowFraction = 1.0;
+        state.pressure = s.pressureNominalMpa;
+        state = pwr_derive(state);
+    end
 end
 
 function state = pwr_fault_feedwater(state, arguments)
@@ -295,6 +386,8 @@ function state = pwr_reset(state, arguments)
     reason = '';
     if state.rodFault > 0.0
         reason = 'RodFaultActive';
+    elseif state.passive
+        reason = 'PassiveCoolingActive';
     else
         reason = pwr_trip_cause(state);
     end
@@ -318,6 +411,7 @@ function state = pwr_clear_faults(state, arguments)
     state.rodFault = 0.0;
     state.feedwaterLoss = logical(0);
     state.turbineTrip = logical(0);
+    state.offsite = logical(1);
     state = pwr_update_faults(state);
 end
 
@@ -326,6 +420,7 @@ function state = pwr_update_faults(state)
     if state.rodFault > 0.0, text = [text 'RodWithdrawal ']; end
     if state.feedwaterLoss, text = [text 'FeedwaterLoss ']; end
     if state.turbineTrip, text = [text 'TurbineTrip ']; end
+    if ~state.offsite, text = [text 'OffsitePowerLoss ']; end
     state.activeFaults = strtrim(text);
 end
 
