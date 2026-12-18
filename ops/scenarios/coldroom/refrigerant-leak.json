@@ -1,0 +1,10 @@
+{
+  "name": "Refrigerant leak",
+  "description": "A slow leak from the second day: the suction pressure falls and the chamber cannot be kept cold.",
+  "machine": "ColdRoom",
+  "events": [
+    { "at": 1440, "command": "FaultRefrigerantLeak", "arguments": { "severity": 0.3 } },
+    { "at": 2160, "command": "FaultRefrigerantLeak", "arguments": { "severity": 0.6 } },
+    { "at": 2880, "command": "FaultRefrigerantLeak", "arguments": { "severity": 1 } }
+  ]
+}

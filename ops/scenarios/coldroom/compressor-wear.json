@@ -1,0 +1,11 @@
+{
+  "name": "A compressor bearing wearing out",
+  "description": "From the third day the vibration grows day by day; on the sixth the overload protection stops the compressor.",
+  "machine": "ColdRoom",
+  "events": [
+    { "at": 2880, "command": "FaultCompressorWear", "arguments": { "severity": 0.25 } },
+    { "at": 4320, "command": "FaultCompressorWear", "arguments": { "severity": 0.5 } },
+    { "at": 5760, "command": "FaultCompressorWear", "arguments": { "severity": 0.75 } },
+    { "at": 7200, "command": "FaultCompressorWear", "arguments": { "severity": 1 } }
+  ]
+}

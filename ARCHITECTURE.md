@@ -33,6 +33,14 @@ The conveyor script also declares its alarms and computes which are active (`Ala
 values only. The host keeps active and acknowledged state in an `AlarmBook`, read by the studio and by
 `OpcUaProtocolAdapter`, which shows it as OPC UA alarm conditions and writes client acknowledgements back to it.
 
+A machine can also declare `record` (column, tag, decimals). `DataExport` in SimHostLib runs such a machine as fast as
+it goes, with an optional scenario, and writes CSV; `sim scripts export` calls it.
+
+The `pwr` machine (a generation III reactor: point kinetics, decay heat, primary loop, steam generator, turbine, trips and
+passive cooling) is one script, `ops/machines/pwr/machine.m`, with its equations in the header. A command that raises an
+error stops the machine, so a refused action (a reset while the cause persists) sets the tag `Machine.ResetBlockedBy`
+instead. Its design, limits and tests are in [PWR-PLAN](docs/PWR-PLAN.md).
+
 ## Protocol hosting and security
 
 IOpcUaModelProvider identifies namespaces by URI, not by numeric index. Generic and course servers share the library but use independent configurations: simulator None on localhost:4840, course Basic256Sha256 SignAndEncrypt on localhost:4841. Combined hosting is deliberately dropped; typed VfdType is deferred to S9d.

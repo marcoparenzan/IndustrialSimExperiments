@@ -1,0 +1,11 @@
+{
+  "name": "Eight weeks of operation",
+  "description": "As scenario D: the modules get dirty, rain (a wash) cleans them on day 30, the inverter stops for five hours on day 38. 'at' is in plant minutes.",
+  "machine": "Solar",
+  "events": [
+    { "at": 43200, "command": "Wash" },
+    { "at": 55320, "command": "FaultInverter", "arguments": { "severity": 1 } },
+    { "at": 55620, "command": "FaultInverter", "arguments": { "severity": 0 } },
+    { "at": 55620, "command": "ResetFault" }
+  ]
+}

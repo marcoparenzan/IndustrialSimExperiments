@@ -9,6 +9,8 @@ Current behavior is in [README](../README.md), [usage](../USAGE.md), [architectu
 - In-process gateway, configuration/browse/live-tag pages, external state and guarded Course Run controls.
 - C# device implementations and legacy course physics removed after script assertions, golden traces and compatibility gates. The final models-containing commit remains in local `sim-csharp-oracle`; generation from that oracle is archived.
 - Script-only benchmark/check-golden tooling and frozen test-only course oracle. No production rollback engine or `ConveyorCs` alias.
+- Cold store and photovoltaic plant machines, and CSV export of a machine's data (2026-12-17).
+- Generation III PWR sample machine: core, plant, passive safety, seven scenarios and a lesson (2026-12-18, [plan](PWR-PLAN.md)).
 
 ## Agreed direction (2026-12-17)
 

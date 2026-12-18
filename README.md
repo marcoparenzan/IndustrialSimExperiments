@@ -12,7 +12,7 @@ dotnet test src/IndustrialSim.slnx -c Release --no-build -m:1
 dotnet run --project src/SimApp -- studio
 ```
 
-Open **http://localhost:5090**. Select Conveyor, Reactor or Water in Machines, Apply and Start. Use `/hmi` for the first screen. The Course area `/course` foregrounds 21 lessons and guarded Run buttons; `/gateway` configures OPC UA sampling and MQTT publication. `/files` edits and validates existing ops scripts; `/query` browses the simulator through a real OPC UA client.
+Open **http://localhost:5090**. Select Conveyor, Reactor, Water, Coldroom, Solar or Pwr in Machines, Apply and Start. Use `/hmi` for the first screen. The Course area `/course` foregrounds 21 lessons and guarded Run buttons; `/gateway` configures OPC UA sampling and MQTT publication. `/files` edits and validates existing ops scripts; `/query` browses the simulator through a real OPC UA client.
 
 ## One entry point, independent protocol policies
 
@@ -52,6 +52,7 @@ The local tag `sim-csharp-oracle` preserves the last C#-models commit; `Conveyor
 - [Ops authoring](ops/README.md): components, machines, HMIs and commands.
 - [Course](docs/opcua-course/README.md): 21 lessons and runnable experiments.
 - [Conveyor](CONVEYOR.md), [VFD](docs/vfd/VFD.md), [gateway](SIM-DATA-GATEWAY.md): domain references.
+- [PWR sample](docs/PWR-PLAN.md) and its [lesson](docs/pwr-lesson.md): a generation III reactor as a script machine (teaching model).
 - [Roadmap](docs/ROADMAP.md): sandbox, typed VFD, other languages and retained legacy-web gaps.
 
 

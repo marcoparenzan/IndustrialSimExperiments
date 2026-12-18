@@ -109,6 +109,51 @@ There is no `Confirm`, shelving or stored alarm history (no `HistoryRead`).
 
 A drive holds its stopped motor for `standstillHoldSeconds` (0.5 s), then switches the output off.
 
+### Cold store and photovoltaic plant
+
+Two machines that follow scenarios A and D of the MathemaSharp time series, with the same column names. One
+simulation second is one minute of plant time (`settings.timeScale`). Weather, door openings and noise depend only on
+the plant time, so every run gives the same data. They are teaching models, not validated physics.
+
+| Machine | Faults | Alarms | Scenarios |
+| --- | --- | --- | --- |
+| Coldroom (cold store at +2 °C) | door left open, compressor wear, refrigerant leak | overload trip, temperature high, suction pressure low, door open long, vibration high | `door-left-open`, `compressor-wear`, `refrigerant-leak` |
+| Solar (1 MWp, 600 kW inverter) | inverter, string loss, soiling | inverter trip, underperformance, module temperature high | `eight-weeks`, `string-loss` |
+
+Select the machine in Machines, then follow the link to its screen under HMI. The plant starts at midnight: the solar
+plant produces nothing for the first six minutes or so.
+
+To get data without waiting, export it as CSV (from the repository root):
+
+```powershell
+dotnet run --project src/SimApp -c Release -- scripts export ops coldroom D:\Dev\BuildArtifacts\tmp\coldroom.csv --hours 1344
+dotnet run --project src/SimApp -c Release -- scripts export ops solar D:\Dev\BuildArtifacts\tmp\solar.csv --hours 1344 --every 3600 --scenario eight-weeks
+```
+
+`--hours` is plant time (default 24), `--every` the seconds of plant time between rows (default 60). The path of the
+ops folder and of the file are resolved as for the other `scripts` commands. A scenario's `at` is in simulation
+seconds, that is plant minutes. The cold store data have no gaps or sensor errors, and `energia_kwh` is a cumulative
+counter, not the hourly consumption of the MathemaSharp `energia_oraria.csv`.
+
+A machine chooses what is exported with its `record` field: a list of `column`, `tag` and `decimals`.
+
+### Generation III PWR (teaching model)
+
+Select **Pwr** in Machines, Apply and Start, then open its screen under HMI. A teaching model with generic numbers: core
+kinetics, decay heat, primary loop, steam generator, turbine, trips and passive cooling. It is not a validated plant
+model. Design and limits: [PWR-PLAN](PWR-PLAN.md); lesson: [pwr-lesson](pwr-lesson.md).
+
+| Command | Does |
+| --- | --- |
+| `SetRodTarget`, `AutoRods`, `ManualRods` | move the rods by hand, or let them hold the temperature program |
+| `SetLoad` | ask the turbine for a load, percent of nominal |
+| `Scram`, `ResetScram` | drop the rods; clear the trip when its cause is gone (`Machine.ResetBlockedBy` says why not) |
+| `ActivatePassiveCooling`, `ResetPassiveCooling` | open the passive cooling by hand; service: refill the tank, remove the boron, back to hot standby |
+| `FaultRodWithdrawal`, `FaultFeedwaterLoss`, `FaultTurbineTrip`, `FaultOffsitePowerLoss`, `ClearFaults` | inject and remove faults |
+
+Scenarios: `scram-decay-heat`, `rod-withdrawal`, `power-step`, `load-follow`, `turbine-trip`, `feedwater-loss`,
+`station-blackout`.
+
 ### The data gateway
 
 ```powershell

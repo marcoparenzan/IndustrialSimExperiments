@@ -1,0 +1,9 @@
+{
+  "name": "Strings disconnected",
+  "description": "On the second morning a quarter of the array is lost: less power in the hours when the inverter does not limit it.",
+  "machine": "Solar",
+  "events": [
+    { "at": 1920, "command": "FaultStringLoss", "arguments": { "severity": 1 } },
+    { "at": 4320, "command": "FaultStringLoss", "arguments": { "severity": 0 } }
+  ]
+}

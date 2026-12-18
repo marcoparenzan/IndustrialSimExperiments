@@ -25,7 +25,7 @@ if (args.FirstOrDefault() == "gateway")
 }
 if (args.FirstOrDefault() is "--help" or "help")
 {
-    Console.WriteLine("sim studio [--urls http://localhost:5090] | sim run [options] | sim course <server|client LAB|verify> | sim gateway [options] | sim scripts <benchmark|check-golden>");
+    Console.WriteLine("sim studio [--urls http://localhost:5090] | sim run [options] | sim course <server|client LAB|verify> | sim gateway [options] | sim scripts <benchmark|check-golden|export>");
     return 0;
 }
 var webArgs = args.FirstOrDefault() == "studio" ? args.Skip(1).ToArray() : args;

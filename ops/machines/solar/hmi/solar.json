@@ -1,0 +1,95 @@
+{
+  "id": "solar",
+  "title": "Photovoltaic plant",
+  "description": "1 MWp with a 600 kW inverter: weather, modules and power to the grid.",
+  "background": "solar.svg",
+  "source": "local",
+  "labels": [
+    {
+      "node": "Weather.Irradiance",
+      "caption": "Irradiance",
+      "unit": "W/m2",
+      "x": 16,
+      "y": 26,
+      "format": "F0"
+    },
+    {
+      "node": "Weather.ForecastIrradiance",
+      "caption": "Forecast",
+      "unit": "W/m2",
+      "x": 16,
+      "y": 42,
+      "format": "F0"
+    },
+    {
+      "node": "Weather.AirTemperature",
+      "caption": "Air",
+      "unit": "degC",
+      "x": 16,
+      "y": 58,
+      "format": "F1"
+    },
+    {
+      "node": "Plant.ModuleTemperature",
+      "caption": "Modules",
+      "unit": "degC",
+      "x": 46,
+      "y": 24,
+      "format": "F1"
+    },
+    {
+      "node": "Plant.AcPower",
+      "caption": "AC power",
+      "unit": "kW",
+      "x": 80,
+      "y": 36,
+      "format": "F0"
+    },
+    {
+      "node": "Plant.ExpectedPower",
+      "caption": "Expected",
+      "unit": "kW",
+      "x": 80,
+      "y": 50,
+      "format": "F0"
+    },
+    {
+      "node": "Plant.InverterState",
+      "caption": "Inverter",
+      "unit": "",
+      "x": 80,
+      "y": 64,
+      "format": "F0"
+    },
+    {
+      "node": "Energy.Total",
+      "caption": "Energy",
+      "unit": "kWh",
+      "x": 46,
+      "y": 90,
+      "format": "F0"
+    },
+    {
+      "node": "Clock.Timestamp",
+      "caption": "Plant time",
+      "unit": "",
+      "x": 50,
+      "y": 7,
+      "format": "F0"
+    }
+  ],
+  "commands": [
+    {
+      "caption": "Wash",
+      "method": "Wash",
+      "x": 16,
+      "y": 90
+    },
+    {
+      "caption": "Restart inverter",
+      "method": "ResetFault",
+      "x": 80,
+      "y": 90
+    }
+  ]
+}

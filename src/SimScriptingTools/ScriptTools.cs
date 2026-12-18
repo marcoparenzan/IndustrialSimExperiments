@@ -14,13 +14,14 @@ public static class ScriptTools
             {
                 ["benchmark", string root, string count] when int.TryParse(count, out var segments) && segments is >= 1 and <= 32 => Benchmark(root, segments),
                 ["check-golden", string root] => CheckGolden(root),
+                ["export", string root, string machine, string file, .. var options] => Export(root, machine, file, options),
                 ["--help"] or [] => Help(),
-                _ => throw new ArgumentException("Use: benchmark <ops-root> <segments> | check-golden <ops-root>. C# parity/golden generation is archived in sim-csharp-oracle.")
+                _ => throw new ArgumentException("Use: benchmark <ops-root> <segments> | check-golden <ops-root> | export <ops-root> <machine> <file.csv> [--hours H] [--every SECONDS] [--scenario NAME]. C# parity/golden generation is archived in sim-csharp-oracle.")
             };
         }
         catch(Exception ex){Console.Error.WriteLine(ex.Message);return 2;}
     }
-    private static int Help(){Console.WriteLine("sim scripts benchmark <ops-root> <segments> | check-golden <ops-root>\nBenchmark gate: mean <=2ms, p95 <=4ms (1500 ticks, dt=0.01; default runtime). Golden check never writes fixtures.");return 0;}
+    private static int Help(){Console.WriteLine("sim scripts benchmark <ops-root> <segments> | check-golden <ops-root>\nexport writes the data of a machine as CSV: export <ops-root> <machine> <file.csv> [--hours H] [--every SECONDS] [--scenario NAME]\nBenchmark gate: mean <=2ms, p95 <=4ms (1500 ticks, dt=0.01; default runtime). Golden check never writes fixtures.");return 0;}
     private static string ResolveRoot(string root)
     {
         var full=Path.GetFullPath(root);
@@ -30,6 +31,33 @@ public static class ScriptTools
             {var candidate=Path.Combine(dir.FullName,root);if(Directory.Exists(Path.Combine(candidate,"machines")))return candidate;}
         throw new DirectoryNotFoundException($"Script root '{root}' is missing; pass the complete ops directory.");
     }
+    private static int Export(string root, string name, string file, string[] options)
+    {
+        double hours = 24, every = 60;
+        string? scenarioName = null;
+        for (int i = 0; i < options.Length; i += 2)
+        {
+            if (i + 1 >= options.Length) throw new ArgumentException($"{options[i]} needs a value.");
+            switch (options[i])
+            {
+                case "--hours": hours = double.Parse(options[i + 1], CultureInfo.InvariantCulture); break;
+                case "--every": every = double.Parse(options[i + 1], CultureInfo.InvariantCulture); break;
+                case "--scenario": scenarioName = options[i + 1]; break;
+                default: throw new ArgumentException($"Unknown option '{options[i]}'.");
+            }
+        }
+        string ops = ResolveRoot(root);
+        using var machine = new ScriptedMachine(ops, name.ToLowerInvariant());
+        Scenario? scenario = scenarioName is null ? null : Scenario.Load(File.Exists(scenarioName)
+            ? scenarioName
+            : Path.Combine(ops, "scenarios", name.ToLowerInvariant(), scenarioName + ".json"));
+        var buffer = new StringWriter();
+        int rows = DataExport.Write(machine, buffer, hours, every, scenario);
+        File.WriteAllText(file, buffer.ToString());
+        Console.WriteLine($"EXPORT machine={machine.Name} rows={rows} file={Path.GetFullPath(file)}");
+        return 0;
+    }
+
     private static ScriptedMachine Machine(string root,int segments,double decel=10,double resistor=0)=>new(ResolveRoot(root),"conveyor",Options(segments,decel,resistor));
     private static Dictionary<string,object?> Options(int segments,double decel,double resistor)=>new()
     {

@@ -19,6 +19,17 @@ See [roadmap](ROADMAP.md) for future work and [course open points](opcua-course/
 - Reload resets state to t=0; no keep-state hot reload.
 - UaCourse.Web is retained for structured-recipe editing, live event feed and connection recovery. Studio's Course Run output is not all of those capabilities. DynamicClient remains an independent compatibility diagnostic.
 
+- Cold store and photovoltaic plant: teaching models, not validated against a real plant. Their OPC UA and MQTT
+  address space was not exercised over the wire. The export has no missing values or sensor errors.
+
+- Generation III PWR (`pwr`): a teaching model with generic numbers, not validated against any plant and not for safety,
+  licensing or operational decisions. Not done: `scripts benchmark` for the machine; the OPC UA and MQTT address space
+  over the wire; the station-blackout and other scenarios watched in the studio (they run in the tests, and the panel was
+  opened with the passive cooling started by hand). The lesson [pwr-lesson](pwr-lesson.md) is not lesson 22 of the course,
+  because the catalogue and `CourseTests` expect 21. The heat-up with the pumps is a shortcut of the service command; at very
+  low flow the hot leg can read below the cold leg. Not modelled: loss of coolant, containment, xenon, boron in normal
+  operation. See [PWR-PLAN](PWR-PLAN.md).
+
 ## C# oracle archive
 
 The local tag **`sim-csharp-oracle`** points to **`5b3b8c2bc62b1976653a9981de6c1312ef7fe4e0`**, the last models-containing commit before removal. It has not been pushed. Recover historical C# physics and old generator code from the tag and its ancestry, not from the active host.

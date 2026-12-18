@@ -1,0 +1,9 @@
+{
+  "name": "Door left open",
+  "description": "On the first day at 14:00 the door stays open for 22 minutes: the chamber passes 4 degC. 'at' is in plant minutes.",
+  "machine": "ColdRoom",
+  "events": [
+    { "at": 840, "command": "FaultDoorLeftOpen", "arguments": { "severity": 1 } },
+    { "at": 862, "command": "FaultDoorLeftOpen", "arguments": { "severity": 0 } }
+  ]
+}

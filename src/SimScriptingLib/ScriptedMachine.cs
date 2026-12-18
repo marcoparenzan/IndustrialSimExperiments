@@ -3,6 +3,9 @@ using IndustrialSimLib;
 
 namespace SimScriptingLib;
 
+/// <summary>A column of exported data: the tag it comes from and the decimals of a number.</summary>
+public sealed record RecordColumn(string Name, string Tag, int Decimals);
+
 public enum ScriptedMachineStatus
 {
     Running,
@@ -23,6 +26,9 @@ public sealed class ScriptedMachine : ICommandableMachine, IAlarmingMachine, IDi
     public IReadOnlyCollection<SimulationTag> Tags { get; }
     public IReadOnlyCollection<MachineCommand> Commands { get; }
     public IReadOnlyCollection<MachineAlarm> Alarms { get; }
+
+    /// <summary>The columns of a data export, as the machine declares them; empty if it declares none.</summary>
+    public IReadOnlyList<RecordColumn> RecordColumns { get; }
 
     public IReadOnlySet<string> ActiveAlarms => Alarms.Count == 0
         ? System.Collections.Immutable.ImmutableHashSet<string>.Empty
@@ -64,6 +70,9 @@ public sealed class ScriptedMachine : ICommandableMachine, IAlarmingMachine, IDi
             RequiredString(alarm, "name"),
             (ushort)Math.Clamp(OptionalDouble(alarm, "severity") ?? 500, 1, 1000),
             RequiredString(alarm, "message"))).ToArray() ?? [];
+        RecordColumns = TryMember(component, "record")?.Elements.Select(column => new RecordColumn(
+            RequiredString(column, "column"), RequiredString(column, "tag"),
+            (int)(OptionalDouble(column, "decimals") ?? 2))).ToArray() ?? [];
     }
 
     public MachineCommandResult ExecuteCommand(
