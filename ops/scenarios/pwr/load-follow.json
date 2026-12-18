@@ -1,0 +1,11 @@
+{
+  "machine": "PWR1",
+  "name": "Load following",
+  "description": "The rods go to automatic and the grid asks for 60 percent, then 20 percent, then full load again. The power follows the load; the turbine valve moves one percent a second.",
+  "events": [
+    { "at": 5, "command": "AutoRods", "arguments": {} },
+    { "at": 10, "command": "SetLoad", "arguments": { "percent": 60 } },
+    { "at": 300, "command": "SetLoad", "arguments": { "percent": 20 } },
+    { "at": 600, "command": "SetLoad", "arguments": { "percent": 100 } }
+  ]
+}

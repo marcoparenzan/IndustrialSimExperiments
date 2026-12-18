@@ -1,7 +1,7 @@
 # Plan: a generation III pressurised water reactor as a sample
 
-Status: plan written 2026-12-18. **Stage 1 (the core) is written and tested, not yet committed** (2026-12-18, see "Stage 1:
-what was built"). Stages 2 to 4 are not started.
+Status: plan written 2026-12-18. **Stage 1 (the core) is committed. Stage 2 (the plant) is written and tested, not yet
+committed** (2026-12-18, see "Stage 2: what was built"). Stage 3 (passive safety) and the lesson are not started.
 
 ## Purpose
 
@@ -81,7 +81,35 @@ initial state that was not an equilibrium. Both gave a "reactor" that drifted or
 - A **refused reset is not an error**: commands run inside the step, and an error there stops the machine. The tag
   `Machine.ResetBlockedBy` says why (`RodFaultActive`, `HighFlux`, `NeutronPowerNotLow`).
 
-## Tags, commands, alarms (as planned; stage 1 has the core, rods, trip and alarm tags)
+## Stage 2: what was built
+
+Same file, `ops/machines/pwr/machine.m`, with the equations of the plant in the header. All numbers are generic.
+
+- **Primary loop:** hot leg, cold leg and the steam generator duty `Qsg = UA (Tavg - Tsat)`; the cold leg is now computed,
+  no longer fixed at 280 degC. Coolant flow is a state (`Primary.FlowFraction`, 1 for now) so that stage 3 can lower it.
+- **Pressuriser:** a lumped surge model. Pressure follows the average temperature (0.08 MPa/K, time constant 15 s), level
+  follows it too (1.2 %/K), and a relief valve caps the pressure at 17.2 MPa (`ReliefOpen`). No coolant inventory yet.
+- **Steam generator:** secondary pressure from the saturation temperature, level from feedwater minus steam, and a feedwater
+  controller that holds 50 %. Below 20 % level the heat transfer falls (tube uncovery). A steam dump opens above 1.4 times
+  the nominal steam pressure, so that a tripped plant stays hot (about 297 degC).
+- **Turbine:** the valve follows the load demand at 1 %/s; electric power is 33 % of the steam heat (1122 MW at 100 %).
+- **Rods:** manual by default (stage 1 behaviour). `AutoRods` holds the average temperature to a program of 285 degC plus
+  10 K at full valve; `SetRodTarget` or a scram returns them to manual.
+- **Trips added:** high pressure (16.6 MPa), low pressure (13.2), low pressuriser level (17 %), low steam generator level
+  (30 %), high hot leg temperature (335 degC), turbine tripped while above 50 % power. Reset is refused while the cause
+  persists.
+- **Commands added:** `SetLoad`, `AutoRods`, `ManualRods`, `FaultFeedwaterLoss`, `FaultTurbineTrip` (`ClearFaults` clears them).
+- **Scenarios added:** `load-follow`, `turbine-trip`, `feedwater-loss`.
+- **Panel:** primary loop, pressuriser, steam generator, turbine, generator and condenser, 24 values and five buttons. Opened
+  in the studio and checked by eye with the rods on automatic; the other scenarios were not watched in the panel.
+- **Tests:** 19 in `PwrMachineTests.cs` (nominal steady state; the power follows the load on automatic and comes back; on
+  manual the temperatures rise; turbine trip; feedwater loss with the reset waiting for the level; range checks; six
+  scenarios play).
+- **Not modelled and worth saying in the lesson:** no loss of coolant, no coolant inventory, no boron or xenon, a relief
+  valve that only caps the pressure, and no containment. After a loss of feedwater the plant has no way to remove decay heat
+  once the steam generator is empty: that is the case for the passive cooling of stage 3.
+
+## Tags, commands, alarms (as planned; stages 1 and 2 are listed above)
 
 - Tags of stage 1 (the machine is `PWR1`): `Core.NeutronPower`, `Core.ThermalPower` (MW), `Core.DecayHeat`, `Core.Reactivity`
   (pcm), `Core.FuelTemperature`, `Core.CoolantTemperature`, `Rods.Position`, `Rods.Target`, `Machine.Scrammed`,

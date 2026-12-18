@@ -1,0 +1,9 @@
+{
+  "machine": "PWR1",
+  "name": "Turbine trip",
+  "description": "The turbine stops at full power. The reactor trips at once, the steam dump holds the plant hot, and the reset is possible once the cause is gone.",
+  "events": [
+    { "at": 10, "command": "FaultTurbineTrip", "arguments": { "severity": 1 } },
+    { "at": 120, "command": "ClearFaults", "arguments": {} }
+  ]
+}

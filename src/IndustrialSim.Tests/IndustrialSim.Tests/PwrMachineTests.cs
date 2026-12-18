@@ -89,7 +89,7 @@ public sealed class PwrMachineTests
         // decay heat falls slowly: about one percent an hour after the scram
         plant.Run(3000.0, 0.1);
         Assert.InRange(plant.ThermalFraction, 0.010, 0.016);
-        Assert.True(plant.Number("Core.FuelTemperature") < 300.0, "the cooling keeps running, so the fuel cools down");
+        Assert.InRange(plant.Number("Core.FuelTemperature"), 285.0, 320.0); // hot standby: the steam dump holds the secondary
     }
 
     [Fact]
@@ -175,10 +175,114 @@ public sealed class PwrMachineTests
         Assert.True(plant.Command("SetRodTarget", 90.0).IsGood);
     }
 
+    [Fact]
+    public void PlantStartsInASteadyStateWithTheNominalValues()
+    {
+        using var plant = new Plant();
+        plant.Run(300.0);
+        Assert.Equal(15.5, plant.Number("Primary.Pressure"), 1e-6);
+        Assert.Equal(50.0, plant.Number("Primary.PressurizerLevel"), 1e-6);
+        Assert.Equal(280.0, plant.Number("Primary.ColdLegTemperature"), 1e-6);
+        Assert.Equal(295.0, plant.Number("Core.AverageTemperature"), 1e-6);
+        Assert.Equal(5.9, plant.Number("Secondary.SteamPressure"), 1e-6);
+        Assert.Equal(50.0, plant.Number("Secondary.SteamGeneratorLevel"), 1e-6);
+        Assert.Equal(1.0, plant.Number("Secondary.SteamFlow"), 1e-6);
+        Assert.Equal(1.0, plant.Number("Secondary.FeedwaterFlow"), 1e-6);
+        Assert.Equal(1122.0, plant.Number("Turbine.ElectricPower"), 1e-3);
+    }
+
+    [Fact]
+    public void AutomaticRodsMakeThePowerFollowTheLoadAndComeBack()
+    {
+        using var plant = new Plant();
+        plant.Run(5.0);
+        Assert.True(plant.Command("AutoRods").IsGood);
+        Assert.True(plant.Command("SetLoad", 60.0, "percent").IsGood);
+        plant.Run(600.0, 0.1);
+        Assert.InRange(plant.Number("Core.NeutronPower"), 0.57, 0.68);
+        Assert.InRange(plant.Number("Turbine.ElectricPower"), 600.0, 760.0);
+        // the rods hold the average temperature to the program: 285 degC plus 10 K at full valve
+        Assert.Equal(291.0, plant.Number("Core.AverageTemperature"), 0.2);
+        Assert.Equal("", plant.Text("Machine.ActiveTrip"));
+        Assert.True(plant.Number("Rods.Position") < 90.0, "less load, rods further in");
+
+        plant.Command("SetLoad", 100.0, "percent");
+        plant.Run(1200.0, 0.1);
+        Assert.Equal(1.0, plant.Number("Core.NeutronPower"), 0.01);
+        Assert.Equal(1122.0, plant.Number("Turbine.ElectricPower"), 5.0);
+        Assert.Equal(90.0, plant.Number("Rods.Position"), 0.5);
+    }
+
+    [Fact]
+    public void WithManualRodsTheTemperaturesRiseWhenTheLoadFalls()
+    {
+        using var plant = new Plant();
+        plant.Run(5.0);
+        plant.Command("SetLoad", 60.0, "percent");
+        plant.Run(600.0, 0.1);
+        Assert.True(plant.Number("Core.AverageTemperature") > 297.0, "nobody moved the rods, the plant heats up");
+        Assert.True(plant.Number("Core.NeutronPower") > 0.7, "the feedback alone does not bring the power down to the load");
+    }
+
+    [Fact]
+    public void TurbineTripScramsTheReactorAtOnceAndThePlantStaysHot()
+    {
+        using var plant = new Plant();
+        plant.Run(5.0);
+        Assert.True(plant.Command("FaultTurbineTrip", 1.0, "severity").IsGood);
+        plant.Run(1.0);
+        Assert.Equal("TurbineTrip", plant.Text("Machine.ActiveTrip"));
+        Assert.Contains("TurbineTripped", plant.Text("Alarms.Active"));
+        Assert.Equal(0.0, plant.Number("Turbine.Valve"));
+        plant.Run(1800.0, 0.1);
+        Assert.InRange(plant.Number("Primary.Pressure"), 14.0, 16.4);
+        Assert.InRange(plant.Number("Primary.PressurizerLevel"), 20.0, 80.0);
+        Assert.InRange(plant.Number("Secondary.SteamGeneratorLevel"), 45.0, 55.0);
+    }
+
+    [Fact]
+    public void FeedwaterLossTripsOnLowSteamGeneratorLevelAndTheResetWaitsForTheLevel()
+    {
+        using var plant = new Plant();
+        plant.Run(5.0);
+        Assert.True(plant.Command("FaultFeedwaterLoss", 1.0, "severity").IsGood);
+        double before = plant.Number("Secondary.SteamGeneratorLevel");
+        plant.Run(30.0, 0.1);
+        Assert.True(plant.Number("Secondary.SteamGeneratorLevel") < before - 5.0, "the level falls");
+        Assert.Equal("", plant.Text("Machine.ActiveTrip"));
+        for (int i = 0; i < 3000 && plant.Text("Machine.ActiveTrip") == ""; i++) plant.Step(0.1);
+        Assert.Equal("LowSteamGeneratorLevel", plant.Text("Machine.ActiveTrip"));
+        Assert.InRange(plant.Time, 40.0, 100.0);
+        Assert.Contains("Trip.LowSteamGeneratorLevel", plant.Text("Alarms.Active"));
+
+        plant.Run(30.0, 0.1);
+        plant.Command("ResetScram");
+        plant.Run(0.1);
+        Assert.Equal("LowSteamGeneratorLevel", plant.Text("Machine.ResetBlockedBy"));
+
+        plant.Command("ClearFaults");
+        plant.Run(900.0, 0.1);
+        Assert.True(plant.Number("Secondary.SteamGeneratorLevel") > 45.0, "the controller refills the steam generator");
+        plant.Command("ResetScram");
+        plant.Run(0.1);
+        Assert.Equal("", plant.Text("Machine.ActiveTrip"));
+    }
+
+    [Fact]
+    public void LoadIsRangeChecked()
+    {
+        using var plant = new Plant();
+        Assert.False(plant.Command("SetLoad", 120.0, "percent").IsGood);
+        Assert.False(plant.Command("SetLoad", -5.0, "percent").IsGood);
+    }
+
     [Theory]
     [InlineData("scram-decay-heat", 120.0)]
     [InlineData("rod-withdrawal", 200.0)]
     [InlineData("power-step", 90.0)]
+    [InlineData("load-follow", 900.0)]
+    [InlineData("turbine-trip", 200.0)]
+    [InlineData("feedwater-loss", 600.0)]
     public void ShippedScenariosPlayWithoutErrors(string name, double seconds)
     {
         using var machine = new ScriptedMachine(Ops(), "pwr");

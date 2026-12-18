@@ -1,0 +1,10 @@
+{
+  "machine": "PWR1",
+  "name": "Loss of feedwater",
+  "description": "The feedwater pumps stop. The steam generator level falls, the reactor trips on low level, and the plant recovers when the pumps are back and the level is restored.",
+  "events": [
+    { "at": 10, "command": "FaultFeedwaterLoss", "arguments": { "severity": 1 } },
+    { "at": 150, "command": "ClearFaults", "arguments": {} },
+    { "at": 500, "command": "ResetScram", "arguments": {} }
+  ]
+}
