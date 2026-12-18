@@ -36,7 +36,7 @@ The local tag **`sim-csharp-oracle`** points to **`5b3b8c2bc62b1976653a9981de6c1
 
 `ConveyorCs`, the course `--legacy` path, production C# parity rigs and C# golden generation are removed. Existing three CSV traces retain their original tolerances. The frozen **test-only** `src/IndustrialSim.Tests/Fixtures/LegacyPlantNodeManager.cs.txt` preserves the old course equations for its 3×800-tick, 1e-10 parity gate and nine mutation checks; production does not compile the fixture.
 
-Current `SimScriptingTools` supports script-only `benchmark` and read-only `check-golden`, also exposed through `sim scripts`. It never generates or overwrites reference traces.
+Current `SimScriptingTools` supports script-only `benchmark` and read-only `check-golden`, also exposed through `sim scripts`. It never generates or overwrites reference traces. `check-golden` builds the conveyor with `standstillHoldSeconds=1e9`, like `ScriptedConveyorGoldenTests`, because the traces come from the physics before the drive output was switched off at standstill (`7a9bef8`); without it the command reported 15 differences.
 
 ## Evidence boundaries
 

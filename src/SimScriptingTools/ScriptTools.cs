@@ -58,8 +58,9 @@ public static class ScriptTools
         return 0;
     }
 
-    private static ScriptedMachine Machine(string root,int segments,double decel=10,double resistor=0)=>new(ResolveRoot(root),"conveyor",Options(segments,decel,resistor));
-    private static Dictionary<string,object?> Options(int segments,double decel,double resistor)=>new()
+    private static ScriptedMachine Machine(string root,int segments,double decel=10,double resistor=0,double? standstillHold=null)=>new(ResolveRoot(root),"conveyor",Options(segments,decel,resistor,standstillHold));
+    private static Dictionary<string,object?> Options(int segments,double decel,double resistor,double? standstillHold=null){var options=BaseOptions(segments,decel,resistor);if(standstillHold is {} hold)options["standstillHoldSeconds"]=hold;return options;}
+    private static Dictionary<string,object?> BaseOptions(int segments,double decel,double resistor)=>new()
     {
         ["segmentCount"]=segments,["lengthMeters"]=50.0,["targetFrequencyHz"]=30.0,["packageSpawnPeriodSeconds"]=1.0,["packageMassKg"]=5.0,
         ["pulleyRadiusMeters"]=0.15,["gearRatio"]=12.0,["mechanicalEfficiency"]=0.9,["rollingCoefficient"]=0.03,["vfdDecelHzPerSecond"]=decel,["vfdBrakingResistorOhms"]=resistor
@@ -86,7 +87,8 @@ public static class ScriptTools
             var path=Path.Combine(root,"tests","golden",name+".csv");var lines=File.ReadAllLines(path);
             var fields=lines[0][1..].Split(',').Select(s=>s.Split('=',2)).ToDictionary(s=>s[0],s=>s[1]);var tags=lines[1].Split(',');
             var segments=int.Parse(fields["segments"],CultureInfo.InvariantCulture);var decel=double.Parse(fields["decel"],CultureInfo.InvariantCulture);var resistor=double.Parse(fields["resistor"],CultureInfo.InvariantCulture);int? stop=fields["stopTick"]=="none"?null:int.Parse(fields["stopTick"],CultureInfo.InvariantCulture);
-            using var machine=Machine(root,segments,decel,resistor);var tick=0;var rows=0;
+            // The traces come from the old physics, which never switched the output off at standstill (the same option as ScriptedConveyorGoldenTests).
+            using var machine=Machine(root,segments,decel,resistor,standstillHold:1e9);var tick=0;var rows=0;
             foreach(var line in lines.Skip(2))
             {
                 var cells=line.Split(',');var wanted=int.Parse(cells[0],CultureInfo.InvariantCulture);
