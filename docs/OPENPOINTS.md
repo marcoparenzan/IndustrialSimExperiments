@@ -23,8 +23,8 @@ See [roadmap](ROADMAP.md) for future work and [course open points](opcua-course/
   address space was not exercised over the wire. The export has no missing values or sensor errors.
 
 - Generation III PWR (`pwr`): a teaching model with generic numbers, not validated against any plant and not for safety,
-  licensing or operational decisions. Not done: `scripts benchmark` for the machine; the OPC UA and MQTT address space
-  over the wire; the station-blackout and other scenarios watched in the studio (they run in the tests, and the panel was
+  licensing or operational decisions. Cost measured: mean 0.43 to 0.61 ms a tick (PWR-PLAN); `scripts benchmark` only knows
+  the conveyor. Not done: the OPC UA and MQTT address space over the wire; the station-blackout and other scenarios watched in the studio (they run in the tests, and the panel was
   opened with the passive cooling started by hand). The lesson [pwr-lesson](pwr-lesson.md) is not lesson 22 of the course,
   because the catalogue and `CourseTests` expect 21. The heat-up with the pumps is a shortcut of the service command; at very
   low flow the hot leg can read below the cold leg. Not modelled: loss of coolant, containment, xenon, boron in normal

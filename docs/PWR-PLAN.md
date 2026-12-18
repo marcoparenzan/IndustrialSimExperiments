@@ -1,7 +1,7 @@
 # Plan: a generation III pressurised water reactor as a sample
 
 Status: plan written 2026-12-18. **Stages 1 (core), 2 (plant) and 3 (passive safety) are committed.** The lesson is written
-in [pwr-lesson.md](pwr-lesson.md) (2026-12-18, not yet committed). Not done: the benchmark inside Sim, and the index documents.
+in [pwr-lesson.md](pwr-lesson.md) (2026-12-18, not yet committed). Index documents are updated.
 
 ## Purpose
 
@@ -76,7 +76,11 @@ initial state that was not an equilibrium. Both gave a "reactor" that drifted or
   decay heat (5 to 10 % of nominal at 30 s, 1.0 to 1.6 % at one hour); negative feedback limits a power rise; step size 0.1
   s against 0.01 s within 0.2 %; the high-flux trip, with the reset refused until the fault is cleared; reset refused
   while neutron power is high; rod range check; the three scenarios play without errors.
-- Cost: about 0.08 ms per tick of 0.01 s with the MatSharp tool; to be measured with `scripts benchmark` inside Sim.
+- Cost: about 0.08 ms per tick of 0.01 s with the MatSharp tool. **Measured inside Sim** (2026-12-18, Release, fresh process, 1500
+  ticks of 0.01 s after a warm-up, three runs): mean 0.43 to 0.61 ms, p95 1.1 to 1.4 ms, longest tick 3.7 to 4.7 ms, about
+  145 kB allocated per tick (the matrix exponential and the copies of the state). The gate of the conveyor (mean 2 ms, p95
+  4 ms) is met. For comparison: reactor 0.012 ms, solar 0.21 ms, coldroom 0.24 ms. `scripts benchmark` only knows the
+  conveyor, so a small program outside the repository did the measuring, with the same method.
 - Rods: 90 % withdrawn is critical at full power, worth 5000 pcm over the whole travel, 1 %/s normally, 50 %/s on a scram.
 - A **refused reset is not an error**: commands run inside the step, and an error there stops the machine. The tag
   `Machine.ResetBlockedBy` says why (`RodFaultActive`, `HighFlux`, `NeutronPowerNotLow`).
