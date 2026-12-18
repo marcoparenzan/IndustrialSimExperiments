@@ -1,7 +1,7 @@
 # Plan: a generation III pressurised water reactor as a sample
 
-Status: plan written 2026-12-18. **Stages 1 (core) and 2 (plant) are committed. Stage 3 (passive safety) is written and
-tested, not yet committed** (2026-12-18, see "Stage 3: what was built"). The lesson is not written.
+Status: plan written 2026-12-18. **Stages 1 (core), 2 (plant) and 3 (passive safety) are committed.** The lesson is written
+in [pwr-lesson.md](pwr-lesson.md) (2026-12-18, not yet committed). Not done: the benchmark inside Sim, and the index documents.
 
 ## Purpose
 
@@ -183,5 +183,6 @@ change.
 
 - How a vector tag (the delayed neutron groups) is shown over OPC UA and in the studio; the existing `Profile` tag of the
   chemical reactor is a `double[]`, which suggests it works.
-- Whether the lesson belongs to the OPC UA course or to a new course on process models in MatSharp.
+- The lesson is a document of its own, [pwr-lesson.md](pwr-lesson.md), not lesson 22 of the OPC UA course: the studio's
+  course catalogue and `CourseTests` expect exactly 21 numbered lessons. Making it lesson 22 needs a change in `SimApp`.
 - Whether a second file of generic parameters (a plant "datasheet" in JSON) is better than named settings in the script.
